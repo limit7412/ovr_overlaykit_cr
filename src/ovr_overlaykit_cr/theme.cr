@@ -12,7 +12,7 @@ module OvrOverlaykit
   # 画面を描くコードは、役割と部品の段だけを読む。
   # 別の配色を当てるときは、基本の値と、役割への割り当てを差し替える。
   #
-  # 既定の値（Theme.default）は、KxFrameControllerManager と KxNotifyUtils の画面が使ってきた値である。
+  # 既定の値（Theme.default）は、このライブラリの元になった 2 つのアプリの画面が使ってきた値である。
   # 2 つのタブはダッシュボードで隣に並ぶので、既定を共通にして、同じ作者の道具だと分かるようにしている。
   record Theme, roles : Theme::Roles, type : Theme::Type, components : Theme::Components do
     # 基本の色。暗い地の上に、明るい字と 1 つの強調色を置く配色である。

@@ -135,7 +135,8 @@ module OvrOverlaykit
 
     # 整数の行。左右のボタンで動かすほか、値を押すとキーボードで打てる。
     private def spin(key : String, label : String, min : Int32, max : Int32, step : Int32 = 1) : Nil
-      value = @numbers[key]? || min
+      # 値がまだ無ければ、下限を入れ物にも入れる。画面に出す値と、number_value が返す値を揃える。
+      value = (@numbers[key] ||= min)
       @rows << Setting.new(key, label, SettingKind::Stepper, value: value.to_s, edit: value.to_s)
       @press[key] = ->(direction : Int32) do
         # 広い整数で計算してから範囲へ収める。上限が Int32 の端に近いと、足したところで桁あふれする。

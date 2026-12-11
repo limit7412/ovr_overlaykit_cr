@@ -141,6 +141,13 @@ describe OvrOverlaykit::SettingsForm do
     subject.number("n").should eq 6
   end
 
+  it "値がまだ無い整数の行は、下限を出し、読み出す値も下限にする" do
+    subject = form
+    subject.build(&.add_spin("n", 3, 10)).settings[0].value.should eq "3"
+    subject.number("n").should eq 3
+    subject.edited?.should be_false
+  end
+
   it "整数の行は、打った値を範囲に収めて受け取る" do
     subject = form
     subject.build(&.add_spin("n", 0, 10))
