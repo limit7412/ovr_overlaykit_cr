@@ -80,11 +80,16 @@ module OvrOverlaykit
     getter scroll_area : ScrollArea?
     getter scroll_track : ScrollTrack?
 
+    @widgets : Widgets
+
+    # widgets を省くと、theme から作る。ページが描く字と、部品が描く字を、同じテーマに揃えるためである。
+    # 形を差し替えた Widgets を渡すときは、同じ theme で作ったものを渡す。
     # toggle_label は、入と切の表示に出す文言を返す。言語が途中で替わってもよいよう、描くたびに呼ぶ。
     def initialize(
-      @widgets : Widgets = Widgets.new, @theme : Theme = Theme.default, @style : Style = Style.new,
+      widgets : Widgets? = nil, @theme : Theme = Theme.default, @style : Style = Style.new,
       @toggle_label : Proc(Bool, String) = ->(on : Bool) { on ? "ON" : "OFF" },
     )
+      @widgets = widgets || Widgets.new(@theme)
     end
 
     # ページを描き、押せる場所を hits へ足す。
@@ -209,15 +214,17 @@ module OvrOverlaykit
         if setting.kind.note?
           # 長い文は、枚をまたいで続ける。1 枚に収まらない文も、すべての行を出す。
           lines = Text.wrap(canvas, setting.label, small, width - 8.0)
-          until lines.empty?
+          # 読んだ位置を進めていく。残りを毎回写し取ると、長い文で行数の二乗の手間がかかる。
+          taken_until = 0
+          while taken_until < lines.size
             room = ((limit - y - @style.note_pad * 2) / @style.note_line_h).floor.to_i
             if room < 1 && !sheets.last.empty?
               sheets << [] of Placed
               y = content_top
               next
             end
-            taken = lines.first(Math.max(room, 1))
-            lines = lines.skip(taken.size)
+            taken = lines[taken_until, Math.max(room, 1)]
+            taken_until += taken.size
             placed = Placed.new(setting, taken.size * @style.note_line_h + @style.note_pad * 2, taken)
             sheets.last << placed
             y += placed.height + @style.row_gap

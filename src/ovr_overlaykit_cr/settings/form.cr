@@ -116,7 +116,8 @@ module OvrOverlaykit
       key : String, label : String, items : Array(String), shown : Proc(String, String)? = nil,
       enabled : Bool = true, on_change : Proc(Nil)? = nil,
     ) : Nil
-      current = @choices[key]? || items.first
+      # 候補に無い値が入っていたら、先頭の候補を出す。selected が返す値と、画面に出す値を揃える。
+      current = selected(key, items)
       value = shown ? shown.call(current) : current
       unless enabled
         @rows << Setting.new(key, label, SettingKind::Text, value: value)
@@ -125,7 +126,7 @@ module OvrOverlaykit
 
       @rows << Setting.new(key, label, SettingKind::Choice, value: value)
       @press[key] = ->(direction : Int32) do
-        index = items.index(@choices[key]? || items.first) || 0
+        index = items.index(selected(key, items)) || 0
         @choices[key] = items[(index + (direction.zero? ? 1 : direction)) % items.size]
         touch
         on_change.try(&.call)

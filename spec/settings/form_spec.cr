@@ -113,6 +113,17 @@ describe OvrOverlaykit::SettingsForm do
     subject.edited?.should be_false
   end
 
+  it "選んでいた値が候補から外れたら、画面にも先頭の候補を出す" do
+    subject = form
+    subject.build(&.add_choice("m", %w[x y]))
+    subject.press("m", 1)
+    tab = subject.build(&.add_choice("m", %w[x z]))
+    tab.settings[0].value.should eq "x"
+    subject.chosen("m", %w[x z]).should eq "x"
+    subject.press("m", 1)
+    subject.chosen("m", %w[x z]).should eq "z"
+  end
+
   it "候補を替えたら、渡した手続きを呼ぶ" do
     subject = form
     called = 0

@@ -277,6 +277,17 @@ describe OvrOverlaykit::SettingsPage do
     end
   end
 
+  it "テーマだけを渡したら、部品もそのテーマで描く" do
+    default = Kit::Theme.default
+    pink = Kit::Color.new(1.0, 0.0, 0.5, 1.0)
+    theme = Kit::Theme.new(default.roles.copy_with(accent: pink), default.type, default.components)
+    canvas = recording
+    Kit::SettingsPage.new(theme: theme).render(canvas, [] of Kit::Hit, one_tab([row("x", Kit::SettingKind::Toggle)]))
+    # 選んでいるタブは、部品が強調の色で塗る。
+    canvas.calls.any? { |call| call.kind == :fill_rect && call.color == pink }.should be_true
+    canvas.calls.any? { |call| call.color == default.roles.accent }.should be_false
+  end
+
   describe "Style" do
     it "渡した四角と寸法で並べる" do
       style = Kit::SettingsPage::Style.new(area: Kit::Rect.new(100.0, 50.0, 600.0, 400.0), row_h: 60.0, tab_h: 30.0, content_gap: 10.0)
