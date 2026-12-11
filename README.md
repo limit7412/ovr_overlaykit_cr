@@ -38,13 +38,16 @@ OpenVR と libcairo は実行時に読むので、使う側の実行ファイル
 
 ## 使い方
 
-`shard.yml` に足す。
+`shard.yml` に足し、`shard.lock` をリポジトリに入れて版を固定する。
 
 ```yaml
 dependencies:
   ovr_overlaykit_cr:
     github: limit7412/ovr_overlaykit_cr
+    version: ~> 0.1.0
 ```
+
+0.x の間は、互換を壊す変更で 2 桁目が上がる。`~> 0.1.0` と書いておけば、`shards update` で入るのは 0.1 の中の版だけになる。
 
 Linux でタブを 1 つ出し、ボタンを押した回数を数える例が [examples/minimal.cr](examples/minimal.cr) にある。流れは次のとおりである。
 
@@ -117,6 +120,15 @@ crystal run scripts/preview.cr -- tmp/preview
 `scripts/preview.cr` は、既定のテーマの見本とアイコンの枠を PNG へ描き出す。
 CI は Linux（libcairo）と Windows（GDI+）の両方で描き、成果物に残す。
 `GdiplusCanvas` と `D3D11Texture` の spec は Windows でだけ動く。
+
+### 版とリリース
+
+版の正は `shard.yml` の `version` である。`OvrOverlaykit::VERSION` も、コンパイルのときにそこから読む。
+
+使う側から見える変更を入れる PR で `version` を上げる。その PR が master に入ると、`.github/workflows/release.yml` が `v<version>` のタグとリリースを作る。タグは手で打たない。同じ版のタグがすでにあれば、何も起きない。
+
+タグに `v` を付けるのは、shards が版として読むのが `v` で始まるタグだけだからである。
+プレリリースの版は作らない。マージ前の変更をアプリで試すときは、アプリの `shard.yml` で `branch:` か `commit:` を指し、確かめ終えたら `version:` へ戻す。
 
 ## ライセンス
 
