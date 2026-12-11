@@ -137,7 +137,9 @@ module OvrOverlaykit
       value = @numbers[key]? || min
       @rows << Setting.new(key, label, SettingKind::Stepper, value: value.to_s, edit: value.to_s)
       @press[key] = ->(direction : Int32) do
-        @numbers[key] = ((@numbers[key]? || min) + direction * step).clamp(min, max)
+        # 広い整数で計算してから範囲へ収める。上限が Int32 の端に近いと、足したところで桁あふれする。
+        moved = (@numbers[key]? || min).to_i64 + direction.to_i64 * step
+        @numbers[key] = moved.clamp(min.to_i64, max.to_i64).to_i
         touch
       end
       @type[key] = ->(text : String) do

@@ -150,6 +150,17 @@ describe OvrOverlaykit::SettingsForm do
     subject.message.should be_empty
   end
 
+  it "整数の行は、Int32 の端まで動かしても桁あふれしない" do
+    subject = form
+    subject.build(&.add_spin("n", Int32::MIN, Int32::MAX, 1000))
+    subject.input("n", Int32::MAX.to_s)
+    subject.press("n", 1)
+    subject.number("n").should eq Int32::MAX
+    subject.input("n", Int32::MIN.to_s)
+    subject.press("n", -1)
+    subject.number("n").should eq Int32::MIN
+  end
+
   it "範囲で渡した整数の行は、終端を含まない範囲の終端を受け取らない" do
     subject = form
     subject.build do |built|
