@@ -169,6 +169,21 @@ module OvrOverlaykit
         Math.max(width - TEXT_BOX_PAD * 2, 0.0))
     end
 
+    # 文言を小さくせずに収めるのに要る、部品の幅。配置（Layout.fixed）へ渡して、部品の幅を文言から決める。
+    #
+    # ボタン、入と切、タブのように、文言を真ん中に置く部品に使える。padding は、その部品へ渡す値と同じにする。
+    def label_width(
+      canvas : Canvas, label : String, size : Float64 = @theme.type.body, bold : Bool = false,
+      padding : Float64 = LABEL_PAD,
+    ) : Float64
+      canvas.text_width(label, size, bold) + padding * 2
+    end
+
+    # 押せる部品の高さ。配置で行の高さを決めるのに使う。
+    def control_height : Float64
+      @theme.components.control_height
+    end
+
     # 部品の真ん中に、枠へ収めた文言を描く。
     private def label(
       canvas : Canvas, x : Float64, y : Float64, width : Float64, height : Float64, text : String,

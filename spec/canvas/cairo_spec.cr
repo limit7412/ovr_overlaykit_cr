@@ -27,6 +27,60 @@ require "../spec_helper"
       cairo_pixel(pixels, 64, 8, 16).should eq({0xaa_u8, 0xbb_u8, 0xcc_u8, 0xff_u8})
     end
 
+    it "切り抜いた四角の外には描かない" do
+      canvas = cairo_canvas(64, 32)
+      canvas.clear(OvrOverlaykit::Color.hex(0x112233))
+      canvas.clip(16.0, 8.0, 16.0, 8.0) do
+        canvas.fill_rect(0.0, 0.0, 64.0, 32.0, OvrOverlaykit::Color.hex(0xaabbcc))
+      end
+
+      pixels = canvas.rgba
+      cairo_pixel(pixels, 64, 20, 12).should eq({0xaa_u8, 0xbb_u8, 0xcc_u8, 0xff_u8})
+      cairo_pixel(pixels, 64, 15, 12).should eq({0x11_u8, 0x22_u8, 0x33_u8, 0xff_u8})
+      cairo_pixel(pixels, 64, 32, 12).should eq({0x11_u8, 0x22_u8, 0x33_u8, 0xff_u8})
+      cairo_pixel(pixels, 64, 20, 7).should eq({0x11_u8, 0x22_u8, 0x33_u8, 0xff_u8})
+      cairo_pixel(pixels, 64, 20, 16).should eq({0x11_u8, 0x22_u8, 0x33_u8, 0xff_u8})
+    end
+
+    it "切り抜きを抜けたあとは、全体に描ける" do
+      canvas = cairo_canvas(64, 32)
+      canvas.clear(OvrOverlaykit::Color.hex(0x112233))
+      canvas.clip(16.0, 8.0, 16.0, 8.0) { }
+      canvas.fill_rect(0.0, 0.0, 8.0, 8.0, OvrOverlaykit::Color.hex(0xaabbcc))
+
+      cairo_pixel(canvas.rgba, 64, 4, 4).should eq({0xaa_u8, 0xbb_u8, 0xcc_u8, 0xff_u8})
+    end
+
+    it "入れ子の切り抜きは、重なる部分だけに描く" do
+      canvas = cairo_canvas(64, 32)
+      canvas.clear(OvrOverlaykit::Color.hex(0x112233))
+      canvas.clip(0.0, 0.0, 32.0, 32.0) do
+        canvas.clip(16.0, 0.0, 32.0, 32.0) do
+          canvas.fill_rect(0.0, 0.0, 64.0, 32.0, OvrOverlaykit::Color.hex(0xaabbcc))
+        end
+        # 内側を抜けると、外側の切り抜きへ戻る。
+        canvas.fill_rect(0.0, 0.0, 64.0, 4.0, OvrOverlaykit::Color.hex(0x445566))
+      end
+
+      pixels = canvas.rgba
+      cairo_pixel(pixels, 64, 24, 16).should eq({0xaa_u8, 0xbb_u8, 0xcc_u8, 0xff_u8})
+      cairo_pixel(pixels, 64, 8, 16).should eq({0x11_u8, 0x22_u8, 0x33_u8, 0xff_u8})
+      cairo_pixel(pixels, 64, 40, 16).should eq({0x11_u8, 0x22_u8, 0x33_u8, 0xff_u8})
+      cairo_pixel(pixels, 64, 8, 2).should eq({0x44_u8, 0x55_u8, 0x66_u8, 0xff_u8})
+      cairo_pixel(pixels, 64, 40, 2).should eq({0x11_u8, 0x22_u8, 0x33_u8, 0xff_u8})
+    end
+
+    it "ブロックが例外で抜けても、切り抜きを戻す" do
+      canvas = cairo_canvas(64, 32)
+      canvas.clear(OvrOverlaykit::Color.hex(0x112233))
+      expect_raises(Exception, "途中で失敗") do
+        canvas.clip(16.0, 8.0, 16.0, 8.0) { raise "途中で失敗" }
+      end
+      canvas.fill_rect(0.0, 0.0, 8.0, 8.0, OvrOverlaykit::Color.hex(0xaabbcc))
+
+      cairo_pixel(canvas.rgba, 64, 4, 4).should eq({0xaa_u8, 0xbb_u8, 0xcc_u8, 0xff_u8})
+    end
+
     it "透けた色で塗ると、前に描いた画素を消す" do
       canvas = cairo_canvas(8, 8)
       canvas.clear(OvrOverlaykit::Color.hex(0xff0000))
