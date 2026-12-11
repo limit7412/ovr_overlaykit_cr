@@ -200,6 +200,24 @@ describe OvrOverlaykit::Scroller do
     end
   end
 
+  it "reset は先頭へ戻し、掴んでいるものと惰性も捨てる" do
+    _, scroller = setup(10)
+    scroller.press(10.0, 300.0, start)
+    scroller.move(260.0, start + 20.milliseconds)
+    scroller.release(240.0, start + 40.milliseconds)
+    scroller.gliding?.should be_true
+    scroller.reset
+    scroller.gliding?.should be_false
+    scroller.glide(start + 200.milliseconds).should be_false
+    scroller.position.should eq 0
+
+    scroller.press(10.0, 300.0, start + 1.second)
+    scroller.reset
+    scroller.grabbing?.should be_false
+    scroller.move(100.0, start + 2.seconds).should be_false
+    scroller.position.should eq 0
+  end
+
   it "sync で、頼んだ位置を実際に出した位置へ合わせる" do
     target, scroller = setup
     scroller.position = 999
