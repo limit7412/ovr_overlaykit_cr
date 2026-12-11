@@ -151,8 +151,9 @@ module OvrOverlaykit
       end
     end
 
+    # 範囲で渡す形。終端を含まない範囲（0...10）では、終端の 1 つ手前を上限にする。
     private def spin(key : String, label : String, range : Range(Int32, Int32), step : Int32 = 1) : Nil
-      spin(key, label, range.begin, range.end, step)
+      spin(key, label, range.begin, range.excludes_end? ? range.end - 1 : range.end, step)
     end
 
     # 0.0〜1.0 の割合の行。
@@ -166,7 +167,8 @@ module OvrOverlaykit
       @type[key] = ->(text : String) do
         typed = text.strip.to_f64?
         if typed && typed.finite?
-          @numbers[key] = (typed * SLIDER_SCALE).round.to_i.clamp(0, SLIDER_SCALE)
+          # 整数へ直す前に範囲へ収める。大きな値をそのまま直すと、桁あふれで例外になる。
+          @numbers[key] = ratio(typed)
           touch
         else
           @message = invalid_number(label, text)
@@ -207,7 +209,7 @@ module OvrOverlaykit
 
     # 0.0〜1.0 の割合を、目盛りの値へ直す。
     private def ratio(value : Float64) : Int32
-      (value * SLIDER_SCALE).round.to_i.clamp(0, SLIDER_SCALE)
+      (value.clamp(0.0, 1.0) * SLIDER_SCALE).round.to_i
     end
 
     private def checked?(key : String) : Bool

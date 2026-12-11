@@ -23,6 +23,10 @@ module OvrOverlaykit
       spin(key, key, min, max, step)
     end
 
+    def add_spin_range(key, range)
+      spin(key, key, range)
+    end
+
     def add_slider(key)
       slider(key, key)
     end
@@ -143,6 +147,28 @@ describe OvrOverlaykit::SettingsForm do
     subject.message.should contain "abc"
     # 次に押すと文は消える。
     subject.press("n", 1)
+    subject.message.should be_empty
+  end
+
+  it "範囲で渡した整数の行は、終端を含まない範囲の終端を受け取らない" do
+    subject = form
+    subject.build do |built|
+      built.add_spin_range("open", 0...10)
+      built.add_spin_range("closed", 0..10)
+    end
+    subject.input("open", "10")
+    subject.number("open").should eq 9
+    subject.input("closed", "10")
+    subject.number("closed").should eq 10
+  end
+
+  it "割合の行は、整数に収まらない大きさの値を打たれても、上限と下限へ収める" do
+    subject = form
+    subject.build(&.add_slider("v"))
+    subject.input("v", "1e100")
+    subject.number("v").should eq 100
+    subject.input("v", "-100000000")
+    subject.number("v").should eq 0
     subject.message.should be_empty
   end
 
