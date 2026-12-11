@@ -89,17 +89,18 @@ module OvrOverlaykit
     # 取り消せない操作のボタン。縁を、取り消せない操作の色にする。
     #
     # 2 回押しで確かめる使い方を想定している。1 回目を押したあとは armed を真にして描く。
-    # 全体をその色で塗り、文言は「もう一度押すと実行」のような確認へ替える。確認の文言は長いので、小さい字で描く。
+    # 全体をその色で塗り、文言は「もう一度押すと実行」のような確認へ替える。
+    # 確認の文言は長いので、既定では小さい字（armed_size）で描く。幅の広いボタンでは、size と同じ値を渡して揃えられる。
     def danger_button(
       canvas : Canvas, x : Float64, y : Float64, width : Float64, height : Float64, label : String,
       armed : Bool = false, enabled : Bool = true,
+      size : Float64 = @theme.type.body, armed_size : Float64 = @theme.type.small,
     ) : Nil
       roles = @theme.roles
       parts = @theme.components
       canvas.fill_rect(x, y, width, height, armed ? roles.danger : roles.control, radius: parts.control_radius)
       canvas.stroke_rect(x, y, width, height, enabled ? roles.danger : roles.line, radius: parts.control_radius, line: parts.control_border)
-      size = armed ? @theme.type.small : @theme.type.body
-      label(canvas, x, y, width, height, label, size, enabled ? roles.text : roles.muted, bold: armed)
+      label(canvas, x, y, width, height, label, armed ? armed_size : size, enabled ? roles.text : roles.muted, bold: armed)
     end
 
     # 入と切。入のときは「働いている」の色で塗り、切のときは押せる部品の地のままにする。
