@@ -24,8 +24,9 @@ module OvrOverlaykit
   # closed は、ダッシュボードのアイコンに出る「閉じる」が押されたことを表す。
   # scroll は、スティックやタッチパッドで送った量を、ホイールの刻みの数で表す。正は上（前）へ送る向きである。
   # motions は、レーザーの動きを起きた順に並べたものである。clicks の位置も Release として入る。
+  # shown は、タブが見えるようになったことを表す。見えている間だけ描き直すアプリが、開いた拍に描くために使う。
   record Input, clicks : Array(Click), typed : String? = nil, keyboard_closed : Bool = false, closed : Bool = false,
-    scroll : Float64 = 0.0, motions : Array(PointerEvent)? = nil do
+    scroll : Float64 = 0.0, motions : Array(PointerEvent)? = nil, shown : Bool = false do
     # レーザーの動きを、起きた順に返す。
     # motions を渡されていなければ、clicks を離した動きとして並べる。
     def pointer : Array(PointerEvent)

@@ -44,6 +44,8 @@ module OvrOverlaykit
     EVENT_KEYBOARD_CLOSED = 1200
     # EVREventType_VREvent_KeyboardDone。キーボードの完了が押された。打った文字は GetKeyboardText で読む。
     EVENT_KEYBOARD_DONE = 1202
+    # EVREventType_VREvent_OverlayShown。タブが見えるようになった。
+    EVENT_OVERLAY_SHOWN = 500
     # EVREventType_VREvent_OverlayClosed。ダッシュボードのアイコンに出る「閉じる」が押された。
     EVENT_OVERLAY_CLOSED = 534
     # VROverlayFlags_EnableControlBarClose。
