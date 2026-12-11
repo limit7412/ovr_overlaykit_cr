@@ -41,6 +41,8 @@ The overall plan is tracked in [KxNotifyUtils issue 131](https://github.com/limi
 | `Setting`, `SettingsTab`, `SettingsBar` | Declarations of settings rows, tabs, and the footer bar. | Both |
 | `SettingsPage` | A full-screen settings page: lays out tabs, splits rows into sheets, and puts buttons in the footer. Dimensions come from `Style`. | Both |
 | `SettingsForm` | Holds settings values and builds rows. A subclass chooses between draft-then-save and save-on-every-press. | Both |
+| `SettingsColumn` | Settings laid out in one column of the screen: equal-width tabs and rows for toggles, numbers, and choices. It returns the bottom of the last row so the app can draw its own panels below. Dimensions come from `Style`. | Both |
+| `Confirm` | Two-press confirmation: lets an irreversible action through only when the same target is pressed twice within a timeout. | Both |
 | `Scroller`, `Scrollable` | Scrolls an inner document with buttons, grab-and-drag, inertia, and the thumbstick. | Both |
 | `IconFrame` | The frame of the tab icon. The application draws the glyph. | Both |
 
