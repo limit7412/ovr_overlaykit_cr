@@ -102,6 +102,13 @@ describe OvrOverlaykit::Widgets do
       text_calls(canvas).first.size.should eq theme.type.small
     end
 
+    it "確認を待っている間の字の大きさを、渡した値に替えられる" do
+      canvas = recording
+      widgets.danger_button(canvas, 0.0, 0.0, 500.0, 52.0, "もう一度", armed: true, armed_size: theme.type.body)
+
+      text_calls(canvas).first.size.should eq theme.type.body
+    end
+
     it "押せないときは、縁と字の色を落とす" do
       canvas = recording
       widgets.danger_button(canvas, 0.0, 0.0, 200.0, 64.0, "切断", enabled: false)
