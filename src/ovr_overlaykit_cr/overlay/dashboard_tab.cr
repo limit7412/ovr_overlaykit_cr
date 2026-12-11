@@ -12,7 +12,7 @@ module OvrOverlaykit
   #
   # - SteamVR へつながるまで、間隔（retry_interval）を空けて開き直す。
   # - 接続が切れたら、前の接続で作ったタブを忘れ、つながり直したら作り直す。
-  # - SteamVR が終了しようとしていたら、タブを消して接続を閉じる。
+  # - SteamVR が終了しようとしていたら、タブを消して接続を閉じる。終了を知らせずに落ちたと分かったときも同じにする。
   # - タブが Steam のバーに載らなかった場合に備えて、時間を空けて作り直す（recreate_delays）。
   #
   # ```
@@ -77,8 +77,9 @@ module OvrOverlaykit
     def tick(now : Time::Instant = Time.instant) : UInt64?
       if @repository.opened?
         if @repository.quit_requested?
-          Log.info { "SteamVR が終了するため、ダッシュボードのタブを消す" }
+          Log.info { "SteamVR が終了するか、接続が切れたため、ダッシュボードのタブを消す" }
           # 終了の途中でつなぎ直すと、SteamVR の終了を待たせる。
+          # 接続が切れたときも、SteamVR が起動し直されるまでは開けないので、同じ間隔を空ける。
           release(now + @retry_interval)
           return nil
         end
