@@ -148,6 +148,19 @@ describe OvrOverlaykit::OverlayPointer do
     FakePointerCalls.flags.should eq [{1 << 25, true}]
   end
 
+  it "借りた接続でも、同じ手順で押された位置を読む" do
+    FakePointerCalls.events.clear
+    table = FakePointerCalls.table.as(Void*)
+    overlay = OvrOverlaykit::SharedOpenVROverlay.new(-> { true }, -> { 1_i64 }, ->(_version : String) { table })
+    overlay.enable_pointer(7_u64, 1024, 640).should be_false
+    overlay.input(7_u64, 640).clicks.should be_empty
+
+    overlay.open
+    overlay.enable_pointer(7_u64, 1024, 640).should be_true
+    FakePointerCalls.events << {302_u32, 5.0_f32, 5.0_f32}
+    overlay.input(7_u64, 640).clicks.should eq [OvrOverlaykit::Click.new(5.0, 635.0)]
+  end
+
   it "大きさの足りないイベントは読まない" do
     OvrOverlaykit::OverlayPointer.click(Bytes.new(8), 12, 640).should be_nil
   end
