@@ -1,0 +1,11 @@
+name: ovr_overlaykit_cr
+version: 0.1.0
+description: |
+  SteamVR のダッシュボードにタブを出すための、Crystal 向けの画面の部品集。
+
+authors:
+  - limit7412
+
+crystal: ">= 1.19.0"
+
+license: MIT

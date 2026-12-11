@@ -1,0 +1,73 @@
+# ovr_overlaykit_cr
+
+[日本語](README.md)
+
+A small UI kit for Crystal applications that show a tab in the SteamVR dashboard.
+
+The screen is drawn on the CPU as RGBA pixels and handed to IVROverlay. No browser engine or GUI toolkit is involved.
+OpenVR and libcairo are loaded at run time, so the library adds no dynamic dependencies to your executable.
+
+It was created to hold the code that
+[KxFrameControllerManager](https://github.com/limit7412/KxFrameControllerManager) and
+[KxNotifyUtils](https://github.com/limit7412/KxNotifyUtils) each carried a copy of.
+
+## Status
+
+Early. The version is 0.1.0, and type and method names may change without notice.
+
+Only the lower layers exist so far: drawing surfaces, the connection to SteamVR, input, and theme values.
+Settings layouts, widgets, and tab lifecycle management are not here yet; applications write those themselves.
+The overall plan is tracked in [KxNotifyUtils issue 131](https://github.com/limit7412/KxNotifyUtils/issues/131) (Japanese).
+
+## What is included
+
+| Type | Role | OS |
+|---|---|---|
+| `Canvas`, `Color`, `Align` | Abstract drawing surface: fills, strokes, lines, arcs, text. | Both |
+| `CairoCanvas` | `Canvas` that loads libcairo with dlopen at run time. | Linux |
+| `GdiplusCanvas` | `Canvas` backed by GDI+. Can render at a pixel scale. | Windows |
+| `RecordingCanvas` | `Canvas` that only records calls, for specs of screen code. | Both |
+| `OverlayRepository` | Abstract way to show a dashboard tab. | Both |
+| `OpenVROverlay` | Loads libopenvr_api.so and initializes OpenVR itself. | Linux |
+| `SharedOpenVROverlay` | Borrows an OpenVR connection the application already opened. | Both |
+| `OverlayPointer`, `Input` | Laser pointer motion, scroll, keyboard, and the close button. | Both |
+| `TextureUploader`, `D3D11Texture` | Hands the screen over as a texture, which avoids flicker on update. | Windows |
+| `Hit`, `Action` | Clickable regions and the spelling of their actions. | Both |
+| `Theme` | Colors, type sizes, spacing, and shapes in three tiers: base values, roles, components. | Both |
+| `Text` | Fitting a string into a width, and wrapping. | Both |
+| `IconFrame` | The frame of the tab icon. The application draws the glyph. | Both |
+
+## Usage
+
+Add it to `shard.yml`:
+
+```yaml
+dependencies:
+  ovr_overlaykit_cr:
+    github: limit7412/ovr_overlaykit_cr
+```
+
+See [examples/minimal.cr](examples/minimal.cr) for a tab with one button on Linux, and [README.md](README.md) for a walkthrough.
+
+If your application already initializes OpenVR (for controller input, for example), use `SharedOpenVROverlay` instead of `OpenVROverlay`.
+A process can hold only one OpenVR connection.
+
+## Requirements
+
+- Crystal 1.19 or later. CI runs on 1.22.3.
+- Linux: SteamVR (`libopenvr_api.so`), libcairo, and Noto Sans CJK for Japanese text. SteamOS on Steam Frame ships all of them.
+- Windows: SteamVR. GDI+ and Direct3D 11 are part of Windows.
+
+## Development
+
+```sh
+crystal tool format --check src spec scripts examples
+crystal spec
+crystal run scripts/preview.cr -- tmp/preview
+```
+
+Source comments and commit messages are written in Japanese.
+
+## License
+
+[MIT License](LICENSE). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for the origin of transcribed declarations.
