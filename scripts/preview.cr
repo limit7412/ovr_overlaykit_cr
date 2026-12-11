@@ -1,4 +1,4 @@
-# 既定のテーマの見本、部品の見本、タブのアイコンの枠を PNG へ描き出す。
+# 既定のテーマの見本、部品の見本、配置の見本、タブのアイコンの枠を PNG へ描き出す。
 #
 # 実機なしで、色と字の大きさ、2 つの描画先（libcairo、GDI+）の描いた結果を目で確かめるために使う。
 # 動かしている OS の描画先で描く。Linux では libcairo、Windows では GDI+ である。
@@ -8,7 +8,7 @@
 # 使い方:
 #   crystal run scripts/preview.cr -- [出力先のディレクトリ]
 #
-# 出力先を省くと tmp/preview に書く。theme.png、widgets.png、icon.png、icon-test.png ができる。
+# 出力先を省くと tmp/preview に書く。theme.png、widgets.png、layout.png、layout-small.png、icon.png、icon-test.png ができる。
 # 環境変数 PREVIEW_FONT に書体の名前を入れると、その書体で描く。
 require "file_utils"
 require "../src/ovr_overlaykit_cr"
@@ -142,6 +142,49 @@ OvrOverlaykit::Tone.values.each_with_index do |tone, index|
 end
 
 abort "widgets.png を書けなかった" unless canvas.write_png(File.join(output, "widgets.png"))
+
+# 配置。同じ並びを、大きさの違う 2 つの画面に当てる。設定の行を並べ、最後の行は枠で切り落とす。
+{"layout.png" => {WIDTH, HEIGHT}, "layout-small.png" => {720, 420}}.each do |name, (width, height)|
+  canvas = preview_canvas(width, height)
+  ENV["PREVIEW_FONT"]?.try { |font| canvas.font_family = font }
+  canvas.clear(roles.background)
+
+  screen = OvrOverlaykit::Rect.new(0.0, 0.0, width.to_f, height.to_f).inset(parts.margin)
+  header, body, footer = OvrOverlaykit::Layout.column(
+    screen,
+    [OvrOverlaykit::Layout.fixed(widgets.control_height), OvrOverlaykit::Layout.flex, OvrOverlaykit::Layout.fixed(widgets.control_height)],
+    gap: 16.0)
+
+  # 上の段。タブは幅を分け合い、右のボタンは文言から幅を決める。
+  save_w = widgets.label_width(canvas, "保存", bold: true, padding: 24.0)
+  tabs, save = OvrOverlaykit::Layout.row(header, [OvrOverlaykit::Layout.flex, OvrOverlaykit::Layout.fixed(save_w)], gap: 16.0)
+  labels = %w[全般 長押し 省電力 更新]
+  OvrOverlaykit::Layout.row(tabs, labels.map { OvrOverlaykit::Layout.flex }, gap: 6.0).each_with_index do |cell, index|
+    widgets.tab(canvas, *cell.xywh, labels[index], index == 0)
+  end
+  widgets.button(canvas, *save.xywh, "保存", primary: true)
+
+  # 中の段。行の高さは決め、入り切らない行は枠で切り落とす。
+  widgets.panel(canvas, *body.xywh)
+  inner = body.inset(18.0, 12.0)
+  settings = {"通知を中継する" => "入", "表示する秒数" => "5 秒", "振動の強さ" => "中", "言語" => "日本語", "自動で更新する" => "切", "ログを残す" => "入", "省電力に入るまで" => "10 分"}
+  canvas.clip(*inner.xywh) do
+    OvrOverlaykit::Layout.rows(inner, settings.size, widgets.control_height, 12.0).each_with_index do |row, index|
+      label, value = settings.to_a[index]
+      title, control = OvrOverlaykit::Layout.row(row, [OvrOverlaykit::Layout.flex(1.0, 160.0), OvrOverlaykit::Layout.fixed(244.0)], gap: 16.0)
+      canvas.text(title.x, title.center_y, label, type.body, roles.text)
+      widgets.stepper(canvas, control.x, control.y, control.h, value, 56.0, 132.0)
+    end
+  end
+
+  # 下の段。左に説明、右に入る行の数。
+  note, count = OvrOverlaykit::Layout.row(footer, [OvrOverlaykit::Layout.flex, OvrOverlaykit::Layout.fixed(200.0)])
+  fits = Math.min(OvrOverlaykit::Layout.fit(inner.h, widgets.control_height, 12.0), settings.size)
+  canvas.text(note.x, note.center_y, "#{width} × #{height}", type.small, roles.muted)
+  canvas.text(count.right, count.center_y, "#{fits} / #{settings.size} 行が入る", type.small, roles.muted, align: OvrOverlaykit::Align::Right)
+
+  abort "#{name} を書けなかった" unless canvas.write_png(File.join(output, name))
+end
 
 # タブのアイコンの枠。印は、見本として丸を 1 つ描く。
 {"icon.png" => false, "icon-test.png" => true}.each do |name, inverted|

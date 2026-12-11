@@ -34,6 +34,7 @@ The overall plan is tracked in [KxNotifyUtils issue 131](https://github.com/limi
 | `DashboardTab` | Tab lifecycle: reconnecting to SteamVR, cleaning up on quit, and recreating a tab that did not reach the Steam bar. | Both |
 | `TextureUploader`, `D3D11Texture` | Hands the screen over as a texture, which avoids flicker on update. | Windows |
 | `Hit`, `Action` | Clickable regions and the spelling of their actions. | Both |
+| `Rect`, `Layout` | Splits a rectangle into rows, columns, or a grid from a list of fixed and flexible tracks. | Both |
 | `Theme` | Colors, type sizes, spacing, and shapes in three tiers: base values, roles, components. | Both |
 | `Text` | Fitting a string into a width, and wrapping. | Both |
 | `Widgets`, `Tone` | How controls are drawn (buttons, toggles, steppers, tabs, panels) and the colors for status. Subclass to change shapes. | Both |
