@@ -28,7 +28,15 @@ module OvrOverlaykit
     # Steam Frame の SteamOS は、ここに SteamVR を置いている（実機で確かめた値）。
     FALLBACK_RUNTIME_DIRECTORY = "/opt/steamvr"
 
-    def initialize(@library_path : String = "", @env : Hash(String, String) | ENV.class = ENV)
+    # 接続が生きているかを確かめる間隔の既定。
+    LIVENESS_INTERVAL = 1.second
+
+    # liveness_interval は、SteamVR との接続が生きているかを確かめる間隔である。
+    # 確かめるのは quit_requested? の中で、タブを作ってある間だけになる。
+    def initialize(
+      @library_path : String = "", @env : Hash(String, String) | ENV.class = ENV, *,
+      @liveness_interval : Time::Span = LIVENESS_INTERVAL,
+    )
       @library = Pointer(Void).null
       @shutdown_internal = nil.as(Proc(Nil)?)
       @system = Pointer(LibOpenVR::IVRSystemFnTable).null
@@ -36,6 +44,11 @@ module OvrOverlaykit
       @opened = false
       # 直前に作ったタブのアイコンのハンドル。タブを消すときに、これも消す。
       @thumbnail = LibOpenVR::OVERLAY_HANDLE_INVALID
+      # 直前に作ったタブのキー。接続が生きているかを確かめるときに、このキーで SteamVR へ問い合わせる。
+      @key = nil.as(String?)
+      @next_liveness_check = nil.as(Time::Instant?)
+      # SteamVR との接続が切れたと分かったか。開き直すまで真のままにする。
+      @lost = false
       @reported_init_error = nil.as(Int32?)
       @logged_library_path = nil.as(String?)
     end
@@ -82,6 +95,7 @@ module OvrOverlaykit
       end
 
       @opened = true
+      @lost = false
       Log.info { "OpenVR を初期化した" }
       true
     end
@@ -111,11 +125,20 @@ module OvrOverlaykit
       width = Proc(UInt64, Float32, Int32).new(@overlay.value.set_overlay_width_in_meters, Pointer(Void).null)
       check("SetOverlayWidthInMeters", width.call(main, width_m))
       @thumbnail = thumbnail
+      @key = key
+      @next_liveness_check = nil
       main
     end
 
     def destroy(handle : UInt64) : Nil
       return unless @opened
+
+      @key = nil
+      # 接続が切れていれば、タブは SteamVR と一緒に無くなっている。切れた接続へは頼まない。
+      if @lost
+        @thumbnail = LibOpenVR::OVERLAY_HANDLE_INVALID
+        return
+      end
 
       hide = Proc(UInt64, Int32).new(@overlay.value.hide_overlay, Pointer(Void).null)
       destroy = Proc(UInt64, Int32).new(@overlay.value.destroy_overlay, Pointer(Void).null)
@@ -179,8 +202,13 @@ module OvrOverlaykit
 
     # 終了のイベントを受けたら、終了してよいと SteamVR へ答える。
     # 答えないと、SteamVR は応答を待ってから強制的に切る。
-    def quit_requested? : Bool
+    #
+    # SteamVR が終了のイベントを出さずに落ちたときも、真を返す。
+    # このときは接続が切れているので、開き直すには、呼ぶ側が close してから open する。
+    # DashboardTab は、真が返るとその手順を踏む。
+    def quit_requested?(now : Time::Instant = Time.instant) : Bool
       return false unless @opened
+      return true if @lost
 
       poll = Proc(LibOpenVR::PVREvent, UInt32, Bool).new(@system.value.poll_next_event, Pointer(Void).null)
       event = uninitialized LibOpenVR::VREvent
@@ -188,8 +216,12 @@ module OvrOverlaykit
       while poll.call(pointerof(event), sizeof(LibOpenVR::VREvent).to_u32)
         quit = true if event.event_type == LibOpenVR::EVENT_QUIT
       end
-      Proc(Nil).new(@system.value.acknowledge_quit_exiting, Pointer(Void).null).call if quit
-      quit
+      if quit
+        Proc(Nil).new(@system.value.acknowledge_quit_exiting, Pointer(Void).null).call
+        return true
+      end
+
+      lost_connection?(now)
     end
 
     # libopenvr_api.so を探す場所。
@@ -264,6 +296,28 @@ module OvrOverlaykit
       Log.warn { "OpenVR の初期化に失敗した (#{error})" }
     end
 
+    # SteamVR との接続が切れたかを、間隔を空けて確かめる。
+    #
+    # 作ってあるタブを、キーから探すように頼む（FindOverlay）。
+    # キーは SteamVR の全体で 1 つなので、この問い合わせは SteamVR が答える。
+    # タブがあるのに探せなければ、SteamVR が落ちたか、起動し直されている。
+    # タブを作っていない間は確かめない。その間に切れていれば、次にタブを作るところで失敗する。
+    private def lost_connection?(now : Time::Instant) : Bool
+      key = @key || return false
+      next_check = @next_liveness_check
+      return false if next_check && now < next_check
+      @next_liveness_check = now + @liveness_interval
+
+      find = Proc(UInt8*, UInt64*, Int32).new(@overlay.value.find_overlay, Pointer(Void).null)
+      found = LibOpenVR::OVERLAY_HANDLE_INVALID
+      error = find.call(key.to_unsafe, pointerof(found))
+      return false if error == LibOpenVR::ERROR_NONE
+
+      Log.warn { "SteamVR との接続が切れた（FindOverlay が #{error} を返した）" }
+      @lost = true
+      true
+    end
+
     private def check(operation : String, error : Int32) : Bool
       return true if error == LibOpenVR::ERROR_NONE
       Log.error { "#{operation} が失敗した (#{error})" }
@@ -275,6 +329,10 @@ module OvrOverlaykit
       @shutdown_internal = nil
       @system = Pointer(LibOpenVR::IVRSystemFnTable).null
       @overlay = Pointer(LibOpenVR::IVROverlayFnTable).null
+      @thumbnail = LibOpenVR::OVERLAY_HANDLE_INVALID
+      @key = nil
+      @next_liveness_check = nil
+      @lost = false
       @opened = false
       unload
     end

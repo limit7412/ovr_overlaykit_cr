@@ -73,6 +73,7 @@ module OvrOverlaykit
     abstract def visible?(handle : UInt64) : Bool
 
     # SteamVR が終了しようとしているか。溜まっているイベントを読み切って答える。
+    # SteamVR との接続が切れたことに気づける実装は、そのときも真を返す。
     abstract def quit_requested? : Bool
   end
 end
