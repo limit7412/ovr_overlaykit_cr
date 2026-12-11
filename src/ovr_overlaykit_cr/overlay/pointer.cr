@@ -61,12 +61,14 @@ module OvrOverlaykit
       typed = nil.as(String?)
       closed = false
       overlay_closed = false
+      shown = false
       scrolled = 0.0
       while poll.call(handle, buffer.to_unsafe.as(Void*), EVENT_SIZE.to_u32)
         case IO::ByteFormat::SystemEndian.decode(UInt32, bytes[0, 4])
         when LibOpenVR::EVENT_KEYBOARD_DONE   then typed = keyboard_text(table)
         when LibOpenVR::EVENT_KEYBOARD_CLOSED then closed = true
         when LibOpenVR::EVENT_OVERLAY_CLOSED  then overlay_closed = true
+        when LibOpenVR::EVENT_OVERLAY_SHOWN   then shown = true
         when LibOpenVR::EVENT_SCROLL_DISCRETE then scrolled += scroll(bytes, DATA_OFFSET)
         else
           pointer(bytes, DATA_OFFSET, height).try do |event|
@@ -75,7 +77,7 @@ module OvrOverlaykit
           end
         end
       end
-      Input.new(found, typed, closed, overlay_closed, scrolled, moved)
+      Input.new(found, typed, closed, overlay_closed, scrolled, moved, shown)
     end
 
     # イベント 1 つから、レーザーの動きを取り出す。ほかのイベントなら nil を返す。

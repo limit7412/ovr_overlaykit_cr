@@ -137,6 +137,16 @@ describe OvrOverlaykit::OverlayPointer do
     input.clicks.should be_empty
   end
 
+  it "タブが見えるようになったことを読む" do
+    FakePointerCalls.events.clear
+    FakePointerCalls.events << {500_u32, 0.0_f32, 0.0_f32}
+
+    input = OvrOverlaykit::OverlayPointer.input(FakePointerCalls.table, 7_u64, 640)
+    input.shown.should be_true
+    input.closed.should be_false
+    input.clicks.should be_empty
+  end
+
   it "借りた接続でも、アイコンの「閉じる」を出すフラグを立てる" do
     FakePointerCalls.flags.clear
     table = FakePointerCalls.table.as(Void*)

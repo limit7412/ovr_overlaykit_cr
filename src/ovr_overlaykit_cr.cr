@@ -16,6 +16,7 @@ require "./ovr_overlaykit_cr/icon_frame"
 require "./ovr_overlaykit_cr/overlay/openvr_ffi"
 require "./ovr_overlaykit_cr/overlay/repository"
 require "./ovr_overlaykit_cr/overlay/pointer"
+require "./ovr_overlaykit_cr/overlay/dashboard_tab"
 require "./ovr_overlaykit_cr/overlay/texture_uploader"
 require "./ovr_overlaykit_cr/overlay/shared_openvr_overlay"
 {% if flag?(:windows) %}

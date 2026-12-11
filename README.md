@@ -29,7 +29,8 @@ OpenVR と libcairo は実行時に読むので、使う側の実行ファイル
 | `OverlayRepository` | タブを SteamVR へ出す手段の抽象。 | どちらも |
 | `OpenVROverlay` | libopenvr_api.so を dlopen し、自分で OpenVR を初期化する実装。 | Linux |
 | `SharedOpenVROverlay` | アプリがすでに初期化した OpenVR の接続を借りる実装。 | どちらも |
-| `OverlayPointer`、`Input` | レーザーの動き、スクロール、キーボード、「閉じる」の読み取り。 | どちらも |
+| `OverlayPointer`、`Input` | レーザーの動き、スクロール、キーボード、「閉じる」、タブが見えたことの読み取り。 | どちらも |
+| `DashboardTab` | タブの寿命の管理。SteamVR へのつなぎ直し、終了のときの片付け、バーに載らなかったタブの作り直し。 | どちらも |
 | `TextureUploader`、`D3D11Texture` | 画面をテクスチャで渡す手段。渡し直してもタブが消えない。 | Windows |
 | `Hit`、`Action` | 押せる場所と、押されたときに行うことの綴り。 | どちらも |
 | `Theme` | 色、字の大きさ、余白、部品の形。基本の値、役割、部品の 3 段で持つ。 | どちらも |

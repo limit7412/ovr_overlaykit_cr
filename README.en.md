@@ -30,7 +30,8 @@ The overall plan is tracked in [KxNotifyUtils issue 131](https://github.com/limi
 | `OverlayRepository` | Abstract way to show a dashboard tab. | Both |
 | `OpenVROverlay` | Loads libopenvr_api.so and initializes OpenVR itself. | Linux |
 | `SharedOpenVROverlay` | Borrows an OpenVR connection the application already opened. | Both |
-| `OverlayPointer`, `Input` | Laser pointer motion, scroll, keyboard, and the close button. | Both |
+| `OverlayPointer`, `Input` | Laser pointer motion, scroll, keyboard, the close button, and the tab becoming visible. | Both |
+| `DashboardTab` | Tab lifecycle: reconnecting to SteamVR, cleaning up on quit, and recreating a tab that did not reach the Steam bar. | Both |
 | `TextureUploader`, `D3D11Texture` | Hands the screen over as a texture, which avoids flicker on update. | Windows |
 | `Hit`, `Action` | Clickable regions and the spelling of their actions. | Both |
 | `Theme` | Colors, type sizes, spacing, and shapes in three tiers: base values, roles, components. | Both |
