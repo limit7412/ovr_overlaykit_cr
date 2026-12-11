@@ -15,8 +15,8 @@ It was created to hold the code that
 
 Early. The version is in the 0.1 series, and type and method names may change without notice.
 
-Only the lower layers exist so far: drawing surfaces, the connection to SteamVR, input, and theme values.
-Settings layouts, widgets, and tab lifecycle management are not here yet; applications write those themselves.
+The lower layers (drawing surfaces, the connection to SteamVR, input, theme values), widgets, tab lifecycle management, and layout are in place.
+A full-screen settings page (tabs, paging, a footer with a save button) exists. A two-column settings layout is not here yet.
 The overall plan is tracked in [KxNotifyUtils issue 131](https://github.com/limit7412/KxNotifyUtils/issues/131) (Japanese).
 
 ## What is included
@@ -38,6 +38,10 @@ The overall plan is tracked in [KxNotifyUtils issue 131](https://github.com/limi
 | `Theme` | Colors, type sizes, spacing, and shapes in three tiers: base values, roles, components. | Both |
 | `Text` | Fitting a string into a width, and wrapping. | Both |
 | `Widgets`, `Tone` | How controls are drawn (buttons, toggles, steppers, tabs, panels) and the colors for status. Subclass to change shapes. | Both |
+| `Setting`, `SettingsTab`, `SettingsBar` | Declarations of settings rows, tabs, and the footer bar. | Both |
+| `SettingsPage` | A full-screen settings page: lays out tabs, splits rows into sheets, and puts buttons in the footer. Dimensions come from `Style`. | Both |
+| `SettingsForm` | Holds settings values and builds rows. A subclass chooses between draft-then-save and save-on-every-press. | Both |
+| `Scroller`, `Scrollable` | Scrolls an inner document with buttons, grab-and-drag, inertia, and the thumbstick. | Both |
 | `IconFrame` | The frame of the tab icon. The application draws the glyph. | Both |
 
 ## Usage

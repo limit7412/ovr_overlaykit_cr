@@ -1,4 +1,4 @@
-# 既定のテーマの見本、部品の見本、配置の見本、タブのアイコンの枠を PNG へ描き出す。
+# 既定のテーマの見本、部品の見本、配置の見本、設定のページの見本、タブのアイコンの枠を PNG へ描き出す。
 #
 # 実機なしで、色と字の大きさ、2 つの描画先（libcairo、GDI+）の描いた結果を目で確かめるために使う。
 # 動かしている OS の描画先で描く。Linux では libcairo、Windows では GDI+ である。
@@ -8,7 +8,7 @@
 # 使い方:
 #   crystal run scripts/preview.cr -- [出力先のディレクトリ]
 #
-# 出力先を省くと tmp/preview に書く。theme.png、widgets.png、layout.png、layout-small.png、icon.png、icon-test.png ができる。
+# 出力先を省くと tmp/preview に書く。theme.png、widgets.png、layout.png、layout-small.png、settings.png、settings-document.png、icon.png、icon-test.png ができる。
 # 環境変数 PREVIEW_FONT に書体の名前を入れると、その書体で描く。
 require "file_utils"
 require "../src/ovr_overlaykit_cr"
@@ -183,6 +183,39 @@ abort "widgets.png を書けなかった" unless canvas.write_png(File.join(outp
   canvas.text(note.x, note.center_y, "#{width} × #{height}", type.small, roles.muted)
   canvas.text(count.right, count.center_y, "#{fits} / #{settings.size} 行が入る", type.small, roles.muted, align: OvrOverlaykit::Align::Right)
 
+  abort "#{name} を書けなかった" unless canvas.write_png(File.join(output, name))
+end
+
+# 設定のページ。行の種類をひととおり並べた枚と、中で送れる欄を途中まで送った枚を描く。
+page = OvrOverlaykit::SettingsPage.new(widgets, theme, toggle_label: ->(on : Bool) { on ? "入" : "切" })
+general = [
+  OvrOverlaykit::Setting.new("", "通知", OvrOverlaykit::SettingKind::Heading),
+  OvrOverlaykit::Setting.new("relay", "通知を中継する", OvrOverlaykit::SettingKind::Toggle, on: true),
+  OvrOverlaykit::Setting.new("seconds", "表示する秒数", OvrOverlaykit::SettingKind::Stepper, value: "5", edit: "5"),
+  OvrOverlaykit::Setting.new("language", "言語", OvrOverlaykit::SettingKind::Choice, value: "日本語"),
+  OvrOverlaykit::Setting.new("title", "件名の書式", OvrOverlaykit::SettingKind::Text, value: "{app}: {title}", edit: "{app}: {title}"),
+  OvrOverlaykit::Setting.new("icon", "アイコンを上書きする", OvrOverlaykit::SettingKind::Optional, value: "bell", on: true, edit: "bell"),
+  OvrOverlaykit::Setting.new("", "説明の文は、押せない行として出る。長ければ折り返す。", OvrOverlaykit::SettingKind::Note),
+  OvrOverlaykit::Setting.new("test", "テスト通知を送る", OvrOverlaykit::SettingKind::Button, on: true),
+  OvrOverlaykit::Setting.new("more", "枚に入り切らない行は次の枚へ送る", OvrOverlaykit::SettingKind::Toggle),
+]
+license = Array.new(48) { |index| "#{index + 1} 行目。中で送れる欄は、枚の残りの高さを使い、行の単位で送る。" }.join("\n")
+tabs = [
+  OvrOverlaykit::SettingsTab.new("general", "全般", general),
+  OvrOverlaykit::SettingsTab.new("about", "このアプリについて", [
+    OvrOverlaykit::Setting.new("", "権利表記", OvrOverlaykit::SettingKind::Heading),
+    OvrOverlaykit::Setting.new("", license, OvrOverlaykit::SettingKind::Document),
+  ]),
+]
+bar = OvrOverlaykit::SettingsBar.new("保存していない変更がある", true, [
+  OvrOverlaykit::Setting.new("save", "保存", OvrOverlaykit::SettingKind::Button, value: "primary", on: true),
+])
+{"settings.png" => {"general", 0}, "settings-document.png" => {"about", 12}}.each do |name, (tab, inner)|
+  canvas = preview_canvas(WIDTH, HEIGHT)
+  ENV["PREVIEW_FONT"]?.try { |font| canvas.font_family = font }
+  canvas.clear(roles.background)
+  canvas.text(parts.margin, 44.0, "設定", type.title, roles.text, bold: true)
+  page.render(canvas, [] of OvrOverlaykit::Hit, tabs, bar, tab: tab, inner: inner)
   abort "#{name} を書けなかった" unless canvas.write_png(File.join(output, name))
 end
 
