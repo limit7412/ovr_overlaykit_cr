@@ -13,7 +13,7 @@ It was created to hold the code that
 
 ## Status
 
-Early. The version is 0.1.0, and type and method names may change without notice.
+Early. The version is in the 0.1 series, and type and method names may change without notice.
 
 Only the lower layers exist so far: drawing surfaces, the connection to SteamVR, input, and theme values.
 Settings layouts, widgets, and tab lifecycle management are not here yet; applications write those themselves.
@@ -35,6 +35,7 @@ The overall plan is tracked in [KxNotifyUtils issue 131](https://github.com/limi
 | `Hit`, `Action` | Clickable regions and the spelling of their actions. | Both |
 | `Theme` | Colors, type sizes, spacing, and shapes in three tiers: base values, roles, components. | Both |
 | `Text` | Fitting a string into a width, and wrapping. | Both |
+| `Widgets`, `Tone` | How controls are drawn (buttons, toggles, steppers, tabs, panels) and the colors for status. Subclass to change shapes. | Both |
 | `IconFrame` | The frame of the tab icon. The application draws the glyph. | Both |
 
 ## Usage
