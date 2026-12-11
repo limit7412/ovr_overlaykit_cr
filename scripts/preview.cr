@@ -8,7 +8,7 @@
 # 使い方:
 #   crystal run scripts/preview.cr -- [出力先のディレクトリ]
 #
-# 出力先を省くと tmp/preview に書く。theme.png、widgets.png、layout.png、layout-small.png、settings.png、settings-document.png、icon.png、icon-test.png ができる。
+# 出力先を省くと tmp/preview に書く。theme.png、widgets.png、layout.png、layout-small.png、settings.png、settings-document.png、settings-column.png、icon.png、icon-test.png ができる。
 # 環境変数 PREVIEW_FONT に書体の名前を入れると、その書体で描く。
 require "file_utils"
 require "../src/ovr_overlaykit_cr"
@@ -217,6 +217,36 @@ bar = OvrOverlaykit::SettingsBar.new("保存していない変更がある", tru
   canvas.text(parts.margin, 44.0, "設定", type.title, roles.text, bold: true)
   page.render(canvas, [] of OvrOverlaykit::Hit, tabs, bar, tab: tab, inner: inner)
   abort "#{name} を書けなかった" unless canvas.write_png(File.join(output, name))
+end
+
+# 片側の列に置く設定。左の列と、行の下の枠はアプリが描くものなので、見本では枠だけを置く。
+column = OvrOverlaykit::SettingsColumn.new(widgets, theme, toggle_label: ->(on : Bool) { on ? "入" : "切" })
+column_tabs = [
+  OvrOverlaykit::SettingsTab.new("general", "全般", [
+    OvrOverlaykit::Setting.new("", "通知", OvrOverlaykit::SettingKind::Heading),
+    OvrOverlaykit::Setting.new("relay", "通知を中継する", OvrOverlaykit::SettingKind::Toggle, on: true),
+    OvrOverlaykit::Setting.new("seconds", "表示する秒数", OvrOverlaykit::SettingKind::Stepper, value: "5 秒"),
+    OvrOverlaykit::Setting.new("language", "言語", OvrOverlaykit::SettingKind::Choice, value: "日本語"),
+    OvrOverlaykit::Setting.new("sound", "長い項目名は、右の部品に重ならない幅へ字を小さくして収める", OvrOverlaykit::SettingKind::Toggle),
+  ]),
+  OvrOverlaykit::SettingsTab.new("power", "省電力", [] of OvrOverlaykit::Setting),
+  OvrOverlaykit::SettingsTab.new("update", "更新", [] of OvrOverlaykit::Setting),
+]
+begin
+  canvas = preview_canvas(WIDTH, HEIGHT)
+  ENV["PREVIEW_FONT"]?.try { |font| canvas.font_family = font }
+  canvas.clear(roles.background)
+  canvas.text(parts.margin, 44.0, "片側の列に置く設定", type.title, roles.text, bold: true)
+  area = column.style.area
+  side = OvrOverlaykit::Rect.new(parts.margin, area.y, area.x - parts.margin * 2, area.h)
+  widgets.panel(canvas, *side.xywh)
+  canvas.text(side.x + 20.0, side.y + 30.0, "アプリが描く列", type.heading, roles.muted, bold: true)
+  bottom = column.render(canvas, [] of OvrOverlaykit::Hit, column_tabs, "general")
+  below = OvrOverlaykit::Rect.new(area.x, bottom + 12.0, area.w, area.bottom - bottom - 12.0)
+  widgets.panel(canvas, *below.xywh)
+  canvas.text(below.x + 20.0, below.y + 30.0, "行の下は、アプリが描く枠", type.heading, roles.muted, bold: true)
+  widgets.danger_button(canvas, below.x + 20.0, below.y + 60.0, below.w - 40.0, 52.0, "もう一度押すと終了する", armed: true, armed_size: type.body)
+  abort "settings-column.png を書けなかった" unless canvas.write_png(File.join(output, "settings-column.png"))
 end
 
 # タブのアイコンの枠。印は、見本として丸を 1 つ描く。
