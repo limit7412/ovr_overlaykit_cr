@@ -137,6 +137,17 @@ describe OvrOverlaykit::OverlayPointer do
     input.clicks.should be_empty
   end
 
+  it "借りた接続でも、アイコンの「閉じる」を出すフラグを立てる" do
+    FakePointerCalls.flags.clear
+    table = FakePointerCalls.table.as(Void*)
+    overlay = OvrOverlaykit::SharedOpenVROverlay.new(-> { true }, -> { 1_i64 }, ->(_version : String) { table })
+    overlay.enable_close(7_u64).should be_false
+
+    overlay.open
+    overlay.enable_close(7_u64).should be_true
+    FakePointerCalls.flags.should eq [{1 << 25, true}]
+  end
+
   it "大きさの足りないイベントは読まない" do
     OvrOverlaykit::OverlayPointer.click(Bytes.new(8), 12, 640).should be_nil
   end

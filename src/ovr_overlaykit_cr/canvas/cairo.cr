@@ -49,6 +49,7 @@ module OvrOverlaykit
       getter image_surface_get_stride : Proc(Void*, Int32)
       getter set_source_rgba : Proc(Void*, Float64, Float64, Float64, Float64, Nil)
       getter paint : Proc(Void*, Nil)
+      getter set_operator : Proc(Void*, Int32, Nil)
       getter new_path : Proc(Void*, Nil)
       getter new_sub_path : Proc(Void*, Nil)
       getter close_path : Proc(Void*, Nil)
@@ -75,6 +76,7 @@ module OvrOverlaykit
         @image_surface_get_stride = Proc(Void*, Int32).new(Functions.symbol(library, "cairo_image_surface_get_stride"), Pointer(Void).null)
         @set_source_rgba = Proc(Void*, Float64, Float64, Float64, Float64, Nil).new(Functions.symbol(library, "cairo_set_source_rgba"), Pointer(Void).null)
         @paint = Proc(Void*, Nil).new(Functions.symbol(library, "cairo_paint"), Pointer(Void).null)
+        @set_operator = Proc(Void*, Int32, Nil).new(Functions.symbol(library, "cairo_set_operator"), Pointer(Void).null)
         @new_path = Proc(Void*, Nil).new(Functions.symbol(library, "cairo_new_path"), Pointer(Void).null)
         @new_sub_path = Proc(Void*, Nil).new(Functions.symbol(library, "cairo_new_sub_path"), Pointer(Void).null)
         @close_path = Proc(Void*, Nil).new(Functions.symbol(library, "cairo_close_path"), Pointer(Void).null)
@@ -147,9 +149,17 @@ module OvrOverlaykit
       @functions.surface_destroy.call(@surface)
     end
 
+    # CAIRO_OPERATOR_SOURCE と CAIRO_OPERATOR_OVER
+    OPERATOR_SOURCE = 1
+    OPERATOR_OVER   = 2
+
+    # 塗る間だけ、重ねるのではなく置き換える。
+    # 既定の重ね方（OVER）のままでは、透けた色で塗っても前に描いた画素が残る。
     def clear(color : Color) : Nil
       source(color)
+      @functions.set_operator.call(@context, OPERATOR_SOURCE)
       @functions.paint.call(@context)
+      @functions.set_operator.call(@context, OPERATOR_OVER)
     end
 
     def fill_rect(x : Float64, y : Float64, w : Float64, h : Float64, color : Color, radius : Float64 = 0.0) : Nil

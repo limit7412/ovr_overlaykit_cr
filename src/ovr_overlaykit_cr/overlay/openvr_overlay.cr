@@ -24,8 +24,9 @@ module OvrOverlaykit
       PLATFORM_DIRECTORY = "linux64"
     {% end %}
 
-    # Steam Frame の SteamOS で SteamVR が置かれている場所（実機で確かめた値）。
-    DEFAULT_RUNTIME_DIRECTORY = "/opt/steamvr"
+    # 登録されたランタイムが見つからないときに見る場所。
+    # Steam Frame の SteamOS は、ここに SteamVR を置いている（実機で確かめた値）。
+    FALLBACK_RUNTIME_DIRECTORY = "/opt/steamvr"
 
     def initialize(@library_path : String = "", @env : Hash(String, String) | ENV.class = ENV)
       @library = Pointer(Void).null
@@ -185,13 +186,13 @@ module OvrOverlaykit
 
     # libopenvr_api.so を探す場所。
     #
-    # 指定が無ければ、Steam Frame の既定の場所を先に見て、
-    # 次に OpenVR 標準のパス設定ファイル（openvrpaths.vrpath）の runtime 配列を見る。
+    # 指定が無ければ、OpenVR 標準のパス設定ファイル（openvrpaths.vrpath）の runtime 配列を先に見る。
+    # 利用者が登録したランタイムを優先するためである。どれにも無ければ、SteamOS が SteamVR を置く場所を見る。
     def self.library_candidates(configured : String, env = ENV) : Array(String)
       return [configured] unless configured.empty?
 
-      runtimes = [DEFAULT_RUNTIME_DIRECTORY]
-      runtimes.concat(runtime_directories(env))
+      runtimes = runtime_directories(env)
+      runtimes << FALLBACK_RUNTIME_DIRECTORY
       runtimes.uniq.map { |directory| File.join(directory, "bin", PLATFORM_DIRECTORY, LIBRARY_NAME) }
     end
 

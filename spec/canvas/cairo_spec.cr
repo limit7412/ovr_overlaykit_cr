@@ -27,10 +27,15 @@ require "../spec_helper"
       cairo_pixel(pixels, 64, 8, 16).should eq({0xaa_u8, 0xbb_u8, 0xcc_u8, 0xff_u8})
     end
 
-    it "透けた色は、乗算済みでない値で返す" do
+    it "透けた色で塗ると、前に描いた画素を消す" do
       canvas = cairo_canvas(8, 8)
+      canvas.clear(OvrOverlaykit::Color.hex(0xff0000))
       canvas.clear(OvrOverlaykit::Color.new(0.0, 0.0, 0.0, 0.0))
       cairo_pixel(canvas.rgba, 8, 4, 4)[3].should eq 0_u8
+
+      # 塗ったあとは、ふつうに重ねて描ける。
+      canvas.fill_rect(0.0, 0.0, 8.0, 8.0, OvrOverlaykit::Color.hex(0x00ff00))
+      cairo_pixel(canvas.rgba, 8, 4, 4).should eq({0x00_u8, 0xff_u8, 0x00_u8, 0xff_u8})
     end
 
     it "文字の幅を測る" do

@@ -56,7 +56,7 @@ module OvrOverlaykit
     abstract def enable_pointer(handle : UInt64, width : Int32, height : Int32) : Bool
 
     # ダッシュボードのアイコンに「閉じる」のボタンを出す。押されたことは input の closed で受け取る。
-    # 出さない実装は、既定のまま false を返す。
+    # 出せない実装は、既定のまま false を返す。
     def enable_close(handle : UInt64) : Bool
       false
     end

@@ -8,10 +8,26 @@ require "../spec_helper"
         ["/custom/libopenvr_api.so"])
     end
 
-    it "指定が無ければ Steam Frame の既定の場所を見る" do
+    it "指定も登録も無ければ、SteamOS が SteamVR を置く場所を見る" do
       candidates = OvrOverlaykit::OpenVROverlay.library_candidates("", {"HOME" => "/nonexistent"})
+      candidates.size.should eq 1
       candidates.first.should start_with("/opt/steamvr/bin/linux")
       candidates.first.should end_with("/libopenvr_api.so")
+    end
+
+    it "登録されたランタイムを、SteamOS の場所より先に見る" do
+      home = File.tempname("ovr-overlaykit-home")
+      begin
+        Dir.mkdir_p(File.join(home, ".config", "openvr"))
+        File.write(File.join(home, ".config", "openvr", "openvrpaths.vrpath"), %({"runtime": ["/games/SteamVR", "/opt/steamvr"]}))
+
+        candidates = OvrOverlaykit::OpenVROverlay.library_candidates("", {"HOME" => home})
+        candidates.size.should eq 2
+        candidates[0].should start_with("/games/SteamVR/bin/linux")
+        candidates[1].should start_with("/opt/steamvr/bin/linux")
+      ensure
+        FileUtils.rm_rf(home)
+      end
     end
 
     it "SteamVR が入っていなければ開けない" do

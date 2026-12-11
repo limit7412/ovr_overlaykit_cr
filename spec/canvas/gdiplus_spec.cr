@@ -22,6 +22,13 @@ require "../spec_helper"
       gdiplus_pixel(pixels, 64, 8, 16).should eq({0xaa_u8, 0xbb_u8, 0xcc_u8, 0xff_u8})
     end
 
+    it "透けた色で塗ると、前に描いた画素を消す" do
+      canvas = OvrOverlaykit::GdiplusCanvas.create(8, 8).not_nil!
+      canvas.clear(OvrOverlaykit::Color.hex(0xff0000))
+      canvas.clear(OvrOverlaykit::Color.new(0.0, 0.0, 0.0, 0.0))
+      gdiplus_pixel(canvas.rgba, 8, 4, 4)[3].should eq 0_u8
+    end
+
     it "文字を描き、幅を測る" do
       canvas = OvrOverlaykit::GdiplusCanvas.create(256, 64).not_nil!
       background = OvrOverlaykit::Color.hex(0x000000)
