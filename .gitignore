@@ -1,0 +1,11 @@
+/docs/output/
+/lib/
+/bin/
+/.shards/
+*.dwarf
+
+# ライブラリなので、依存の版は使う側のアプリが固定する。
+/shard.lock
+
+# scripts/preview.cr が描き出す見本
+/tmp/

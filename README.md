@@ -1,0 +1,123 @@
+# ovr_overlaykit_cr
+
+[English](README.en.md)
+
+SteamVR のダッシュボードにタブを出すアプリのための、Crystal 向けの画面の部品集である。
+
+画面は CPU で描いた RGBA の画素を IVROverlay へ渡して出す。ブラウザエンジンも GUI ツールキットも使わない。
+OpenVR と libcairo は実行時に読むので、使う側の実行ファイルに動的な依存は増えない。
+
+[KxFrameControllerManager](https://github.com/limit7412/KxFrameControllerManager) と
+[KxNotifyUtils](https://github.com/limit7412/KxNotifyUtils) のダッシュボードが別々に持っていた同じコードを、1 つにまとめるために作った。
+
+## 状態
+
+作り始めたばかりで、版は 0.1.0 である。型とメソッドの名前は、断りなく変わる。
+
+今あるのは下の層（描画先、SteamVR へ出す手段、入力の読み取り、見た目の値）である。
+設定画面の配置、部品の描き方、タブの寿命の管理はまだ無く、アプリが自分で書く。
+全体の方針と進める順番は [KxNotifyUtils の issue 131](https://github.com/limit7412/KxNotifyUtils/issues/131) にある。
+
+## 入っているもの
+
+| 型 | 役割 | 動く OS |
+|---|---|---|
+| `Canvas`、`Color`、`Align` | 描画先の抽象。塗り、枠、線、円弧、文字を描く。 | どちらも |
+| `CairoCanvas` | libcairo を実行時に dlopen して描く `Canvas`。 | Linux |
+| `GdiplusCanvas` | GDI+ で描く `Canvas`。画素を倍率で増やして描ける。 | Windows |
+| `RecordingCanvas` | 描いた内容を記録するだけの `Canvas`。画面のコードの spec に使う。 | どちらも |
+| `OverlayRepository` | タブを SteamVR へ出す手段の抽象。 | どちらも |
+| `OpenVROverlay` | libopenvr_api.so を dlopen し、自分で OpenVR を初期化する実装。 | Linux |
+| `SharedOpenVROverlay` | アプリがすでに初期化した OpenVR の接続を借りる実装。 | どちらも |
+| `OverlayPointer`、`Input` | レーザーの動き、スクロール、キーボード、「閉じる」の読み取り。 | どちらも |
+| `TextureUploader`、`D3D11Texture` | 画面をテクスチャで渡す手段。渡し直してもタブが消えない。 | Windows |
+| `Hit`、`Action` | 押せる場所と、押されたときに行うことの綴り。 | どちらも |
+| `Theme` | 色、字の大きさ、余白、部品の形。基本の値、役割、部品の 3 段で持つ。 | どちらも |
+| `Text` | 文字列を幅へ収める処理と、折り返し。 | どちらも |
+| `IconFrame` | タブのアイコンの枠。中の印はアプリが描く。 | どちらも |
+
+## 使い方
+
+`shard.yml` に足す。
+
+```yaml
+dependencies:
+  ovr_overlaykit_cr:
+    github: limit7412/ovr_overlaykit_cr
+```
+
+Linux でタブを 1 つ出し、ボタンを押した回数を数える例が [examples/minimal.cr](examples/minimal.cr) にある。流れは次のとおりである。
+
+```crystal
+require "ovr_overlaykit_cr"
+
+theme = OvrOverlaykit::Theme.default
+overlay = OvrOverlaykit::OpenVROverlay.new
+canvas = OvrOverlaykit::CairoCanvas.create(1024, 640)
+abort "libcairo を読み込めなかった" unless canvas
+abort "SteamVR が動いていない" unless overlay.open
+
+handle = overlay.create_dashboard("example.dashboard", "Example", 2.4_f32)
+abort "タブを作れなかった" unless handle
+overlay.enable_pointer(handle, canvas.width, canvas.height)
+
+# 描くのと同時に、押せる場所を覚えておく。
+canvas.clear(theme.roles.background)
+canvas.fill_rect(24.0, 96.0, 240.0, 64.0, theme.roles.control, radius: theme.components.control_radius)
+canvas.text(144.0, 128.0, "押す", theme.type.body, theme.roles.text, align: OvrOverlaykit::Align::Center)
+hits = [OvrOverlaykit::Hit.new(24.0, 96.0, 240.0, 64.0, "press")]
+overlay.set_raw(handle, canvas.rgba, canvas.pixel_width, canvas.pixel_height)
+
+until overlay.quit_requested?
+  overlay.input(handle, canvas.height).clicks.each do |click|
+    hit = OvrOverlaykit::Hit.find(hits, click.x, click.y)
+    puts hit.action if hit
+  end
+  sleep 50.milliseconds
+end
+```
+
+アプリがボタン入力などのために OpenVR をすでに初期化しているなら、`OpenVROverlay` の代わりに `SharedOpenVROverlay` を使う。
+OpenVR の初期化はプロセスに 1 つしか持てないためである。接続の持ち主から、IVROverlay の FnTable を返す Proc を渡す。
+
+### 画面の渡し方
+
+画素をそのまま渡す方法（`SetOverlayRaw`）は、渡すたびにタブが一瞬消える。
+そのため、描き直すのは内容が変わったときだけにする。
+Windows では `D3D11Texture` を `SharedOpenVROverlay` へ渡すと、同じテクスチャを書き換えて渡すので、タブは消えない。
+
+### 見た目を変える
+
+色と寸法は `Theme` が持つ。既定の値は、2 つのアプリが使ってきた暗い配色である。
+変えるときは、役割へ割り当てる色を差し替える。
+
+```crystal
+roles = OvrOverlaykit::Theme::Roles.new(accent: OvrOverlaykit::Color.hex(0xff8a3d))
+theme = OvrOverlaykit::Theme.default.copy_with(roles: roles)
+theme.violations # => 空なら、VR で守る寸法の下限を守れている
+```
+
+ダッシュボードはレーザーで押し、画面は数メートル先に浮かぶ。
+字の最小の大きさ、押せる部品の最小の高さ、字と地の明るさの比には下限を置いてあり、`Theme#violations` が下回った点を返す。
+
+## 動かすのに要るもの
+
+- Crystal 1.19 以上。CI は 1.22.3 で回している。
+- Linux: SteamVR（`libopenvr_api.so`）、libcairo、日本語を描くなら Noto Sans CJK。どれも Steam Frame の SteamOS に入っている。
+- Windows: SteamVR。GDI+ と Direct3D 11 は Windows が持っている。
+
+## 開発
+
+```sh
+crystal tool format --check src spec scripts examples
+crystal spec
+crystal run scripts/preview.cr -- tmp/preview
+```
+
+`scripts/preview.cr` は、既定のテーマの見本とアイコンの枠を PNG へ描き出す。
+CI は Linux（libcairo）と Windows（GDI+）の両方で描き、成果物に残す。
+`GdiplusCanvas` と `D3D11Texture` の spec は Windows でだけ動く。
+
+## ライセンス
+
+[MIT License](LICENSE)。写したコードの出どころは [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) にある。

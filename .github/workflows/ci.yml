@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # 型検査と spec を先に回して、Windows のランナーを待たずに壊れていると分かるようにする。
+  linux:
+    name: 型検査と spec (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: crystal-lang/install-crystal@v1.10.0
+        with:
+          crystal: 1.22.3
+
+      - name: libcairo と日本語の書体を入れる
+        # CairoCanvas は libcairo を実行時に読む。入っていなければ、描く spec は飛ばされてしまう。
+        run: sudo apt-get update && sudo apt-get install -y libcairo2 fonts-noto-cjk
+
+      - name: 書式を確かめる
+        run: crystal tool format --check src spec scripts examples
+
+      - name: spec を実行する
+        run: crystal spec
+
+      # GDI+ と Direct3D 11 の宣言は、ここと Windows のジョブでしか型検査されない。
+      - name: Windows 向けの型検査を行う
+        run: crystal build --cross-compile --target x86_64-pc-windows-msvc scripts/preview.cr -o preview
+
+      - name: 例の型検査を行う
+        run: crystal build --no-codegen examples/minimal.cr
+
+      - name: 見本を libcairo で描き出す
+        run: crystal run scripts/preview.cr -- preview-linux
+
+      - name: 見本を保存する
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: preview-linux
+          path: preview-linux
+
+  windows:
+    name: spec (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ilammy/msvc-dev-cmd@v1.13.0
+        with:
+          arch: x64
+
+      - uses: crystal-lang/install-crystal@v1.10.0
+        with:
+          crystal: 1.22.3
+
+      - name: spec を実行する
+        # GdiplusCanvas と D3D11Texture は、ここで実際に描いて確かめる。
+        run: crystal spec
+
+      - name: 見本を GDI+ で描き出す
+        # 字形と文字の幅は Windows でしか確かめられない。PNG を成果物へ残し、libcairo の見本と見比べられるようにする。
+        run: crystal run scripts/preview.cr -- preview-windows
+
+      - name: 見本を保存する
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: preview-windows
+          path: preview-windows
