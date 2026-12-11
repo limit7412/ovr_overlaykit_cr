@@ -45,7 +45,10 @@ Add it to `shard.yml`:
 dependencies:
   ovr_overlaykit_cr:
     github: limit7412/ovr_overlaykit_cr
+    version: ~> 0.1.0
 ```
+
+While the version is 0.x, breaking changes bump the second number.
 
 See [examples/minimal.cr](examples/minimal.cr) for a tab with one button on Linux, and [README.md](README.md) for a walkthrough.
 
@@ -67,6 +70,8 @@ crystal run scripts/preview.cr -- tmp/preview
 ```
 
 Source comments and commit messages are written in Japanese.
+
+The version lives in `shard.yml`. When a pull request that bumps it lands on master, a workflow creates the `v<version>` tag and release. Tags are never pushed by hand.
 
 ## License
 

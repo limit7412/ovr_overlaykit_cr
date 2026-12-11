@@ -1,0 +1,67 @@
+# shard.yml の version が上がったら、その版のタグとリリースを作る。
+#
+# 版の正は shard.yml の version である。版を上げる PR が master に入ると、ここが `v<version>` のタグを打つ。
+# 同じ版のタグがすでにあれば何もしない。版を上げない PR では、タグは増えない。
+#
+# タグに v を付けるのは、shards が版として読むのが v で始まるタグだけだからである。
+# タグと shard.yml の version が食い違うと、取り込む側の shards install に警告が出る。
+# タグを手で打たず、shard.yml から作ることで、2 つを必ず揃える。
+
+name: release
+
+on:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+# 続けて push されたときに、同じタグを 2 つのジョブが作ろうとしないようにする。
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: タグとリリースを作る
+    runs-on: ubuntu-latest
+    permissions:
+      # タグとリリースの作成に必要
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 版を読む
+        id: version
+        run: |
+          set -euo pipefail
+
+          VERSION="$(./scripts/version.sh)"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "shard.yml の版: $VERSION"
+
+      - name: その版のタグが無ければ、リリースを作る
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TARGET: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          TAG="v$VERSION"
+          # 404 だけを「無い」と読む。ほかの失敗でタグが無いと決めると、同じ版を打ち直そうとする。
+          if STATUS="$(gh api "repos/$REPO/git/ref/tags/$TAG" --silent 2>&1)"; then
+            echo "$TAG はすでにあるため、何もしない"
+            exit 0
+          elif ! grep -q "HTTP 404" <<<"$STATUS"; then
+            echo "$STATUS" >&2
+            echo "タグがあるかを確かめられなかった" >&2
+            exit 1
+          fi
+
+          gh release create "$TAG" --repo "$REPO" --target "$TARGET" --title "$TAG" --generate-notes
+          echo "$TAG を作った"

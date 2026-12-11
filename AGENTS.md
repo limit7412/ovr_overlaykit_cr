@@ -19,6 +19,13 @@ Always review in Japanese.
 - PRのスコープ外の問題が発覚した場合は別途issueを作成する
 - issueの解決を目的とした場合は修正中都度issueの本文を更新し必要に応じてコメントをつける
 
+## version
+
+- 版の正は shard.yml の version である。タグは手で打たない。master に入ると `.github/workflows/release.yml` が `v<version>` を作る
+- 使う側から見える変更（型やメソッドの追加と変更、動きの変更）を入れる PR では、shard.yml の version を上げる
+- 0.x の間は、互換を壊す変更で 2 桁目を、それ以外で 3 桁目を上げる
+- 文書、CI、spec だけの PR では上げない
+
 ## library
 
 - 公開する前提のライブラリである。秘密の値、利用者の環境に固有のパス、アプリ固有の名前を入れない

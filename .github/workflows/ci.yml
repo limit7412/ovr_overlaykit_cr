@@ -26,6 +26,10 @@ jobs:
         # CairoCanvas は libcairo を実行時に読む。入っていなければ、描く spec は飛ばされてしまう。
         run: sudo apt-get update && sudo apt-get install -y libcairo2 fonts-noto-cjk
 
+      - name: 版の形を確かめる
+        # リリースのワークフローは、master に入ったあとでこの版からタグを作る。形の誤りは、入る前に見つける。
+        run: bash -n scripts/version.sh && ./scripts/version.sh
+
       - name: 書式を確かめる
         run: crystal tool format --check src spec scripts examples
 
