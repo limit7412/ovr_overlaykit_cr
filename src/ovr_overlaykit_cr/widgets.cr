@@ -36,6 +36,8 @@ module OvrOverlaykit
 
     # 部品の縁から字までの余白。
     LABEL_PAD = 8.0
+    # 値を動かすボタンの縁から記号までの余白。ボタンの幅が狭いので、文言の余白より詰める。
+    ARROW_PAD = 4.0
     # 文字を打つ欄の縁の太さ。押せる部品の縁より細くして、ボタンと見分ける。
     TEXT_BOX_BORDER = 1.0
     # 文字を打つ欄の、縁から字までの余白。
@@ -119,7 +121,7 @@ module OvrOverlaykit
     ) : Nil
       roles = @theme.roles
       canvas.fill_rect(x, y, width, height, roles.control, radius: @theme.components.control_radius)
-      canvas.text(x + width / 2, y + height / 2, label, size, enabled ? roles.accent : roles.muted, bold: true, align: Align::Center)
+      label(canvas, x, y, width, height, label, size, enabled ? roles.accent : roles.muted, bold: true, padding: ARROW_PAD)
     end
 
     # 値を前後へ動かす部品。左から、戻すボタン、値、進めるボタンを並べる。
@@ -169,10 +171,10 @@ module OvrOverlaykit
     # 部品の真ん中に、枠へ収めた文言を描く。
     private def label(
       canvas : Canvas, x : Float64, y : Float64, width : Float64, height : Float64, text : String,
-      size : Float64, color : Color, bold : Bool = false,
+      size : Float64, color : Color, bold : Bool = false, padding : Float64 = LABEL_PAD,
     ) : Nil
       Text.draw_fitted(
-        canvas, x + width / 2, y + height / 2, text, size, color, Math.max(width - LABEL_PAD * 2, 0.0),
+        canvas, x + width / 2, y + height / 2, text, size, color, Math.max(width - padding * 2, 0.0),
         bold: bold, align: Align::Center)
     end
   end

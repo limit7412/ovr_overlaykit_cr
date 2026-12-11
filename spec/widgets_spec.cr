@@ -152,6 +152,15 @@ describe OvrOverlaykit::Widgets do
     end
   end
 
+  describe "#arrow の幅" do
+    it "幅に収まらない記号は、ボタンの中へ収める" do
+      canvas = recording
+      widgets.arrow(canvas, 0.0, 0.0, 48.0, 40.0, "<<<<", size: 40.0)
+
+      text_calls(canvas).first.w.should be <= 48.0 - OvrOverlaykit::Widgets::ARROW_PAD * 2
+    end
+  end
+
   describe "#tab" do
     it "選んでいるタブは強調の色で塗り、字を地の色にする" do
       selected = recording
