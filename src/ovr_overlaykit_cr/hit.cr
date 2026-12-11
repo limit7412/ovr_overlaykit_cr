@@ -23,6 +23,12 @@ module OvrOverlaykit
     SET_PREFIX = "set:"
     # タブを切り替える。"tab:<タブの名前>" と綴る。
     TAB_PREFIX = "tab:"
+    # 項目の欄を打つために、キーボードを出す。"edit:<項目の名前>" と綴る。
+    EDIT_PREFIX = "edit:"
+    # 設定のタブの中を、枚の単位で送る。"scroll:<何枚目か>" と綴り、0 から数える。
+    SCROLL_PREFIX = "scroll:"
+    # 中で送れる欄を送る。"inner:<何行目から出すか>" と綴り、0 から数える。
+    INNER_PREFIX = "inner:"
 
     def self.set(key : String, direction : Int32) : String
       "#{SET_PREFIX}#{key}:#{direction}"
@@ -30,6 +36,40 @@ module OvrOverlaykit
 
     def self.tab(name : String) : String
       "#{TAB_PREFIX}#{name}"
+    end
+
+    def self.edit(key : String) : String
+      "#{EDIT_PREFIX}#{key}"
+    end
+
+    def self.scroll(sheet : Int32) : String
+      "#{SCROLL_PREFIX}#{sheet}"
+    end
+
+    def self.inner(line : Int32) : String
+      "#{INNER_PREFIX}#{line}"
+    end
+
+    # "edit:<項目の名前>" から項目の名前を取り出す。その形でなければ nil を返す。
+    def self.parse_edit(action : String) : String?
+      return nil unless action.starts_with?(EDIT_PREFIX)
+
+      key = action.lchop(EDIT_PREFIX)
+      key.empty? ? nil : key
+    end
+
+    # "scroll:<何枚目か>" から枚の番号を取り出す。その形でなければ nil を返す。負の数は 0 にする。
+    def self.parse_scroll(action : String) : Int32?
+      return nil unless action.starts_with?(SCROLL_PREFIX)
+
+      action.lchop(SCROLL_PREFIX).to_i?.try { |sheet| Math.max(sheet, 0) }
+    end
+
+    # "inner:<何行目から出すか>" から行の番号を取り出す。その形でなければ nil を返す。負の数は 0 にする。
+    def self.parse_inner(action : String) : Int32?
+      return nil unless action.starts_with?(INNER_PREFIX)
+
+      action.lchop(INNER_PREFIX).to_i?.try { |line| Math.max(line, 0) }
     end
 
     # "set:<項目の名前>:<向き>" を、項目の名前と向きに分ける。その形でなければ nil を返す。

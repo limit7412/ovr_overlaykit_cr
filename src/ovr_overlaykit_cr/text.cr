@@ -21,13 +21,18 @@ module OvrOverlaykit
     #
     # 外から届いた文字列は、長さに上限が無い。1 字ずつ削って測り直すと、長い文字列で描画が主ループを長く止める。
     # そのため、MAX_FIT_CHARS 字を超える分は測らずに捨て、残りは二分探索で切る位置を決める。
-    def self.fit(canvas : Canvas, text : String, size : Float64, width : Float64, bold : Bool = false) : {String, Float64}
+    #
+    # margin は、字を小さくするときに枠の幅に対して残す余裕である。1.0 を渡すと、幅ちょうどを狙う。
+    def self.fit(
+      canvas : Canvas, text : String, size : Float64, width : Float64, bold : Bool = false,
+      margin : Float64 = FIT_MARGIN,
+    ) : {String, Float64}
       shrunk = size * MIN_FIT_RATIO
       if text.size <= MAX_FIT_CHARS
         measured = canvas.text_width(text, size, bold)
         return {text, size} if measured <= width
 
-        shrunk = Math.max(size * width / measured * FIT_MARGIN, shrunk)
+        shrunk = Math.max(size * width / measured * margin, shrunk)
         return {text, shrunk} if canvas.text_width(text, shrunk, bold) <= width
       end
 

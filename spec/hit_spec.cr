@@ -48,3 +48,27 @@ describe OvrOverlaykit::Action do
     OvrOverlaykit::Action.parse_tab("tab:general").should eq "general"
   end
 end
+
+describe "OvrOverlaykit::Action の、設定のページの綴り" do
+  it "キーボードを出す action を綴り、読み戻す" do
+    OvrOverlaykit::Action.edit("name").should eq "edit:name"
+    OvrOverlaykit::Action.parse_edit("edit:a:b").should eq "a:b"
+    OvrOverlaykit::Action.parse_edit("edit:").should be_nil
+    OvrOverlaykit::Action.parse_edit("set:a:0").should be_nil
+  end
+
+  it "枚を送る action を綴り、読み戻す" do
+    OvrOverlaykit::Action.scroll(2).should eq "scroll:2"
+    OvrOverlaykit::Action.parse_scroll("scroll:2").should eq 2
+    OvrOverlaykit::Action.parse_scroll("scroll:-3").should eq 0
+    OvrOverlaykit::Action.parse_scroll("scroll:x").should be_nil
+    OvrOverlaykit::Action.parse_scroll("inner:2").should be_nil
+  end
+
+  it "欄を送る action を綴り、読み戻す" do
+    OvrOverlaykit::Action.inner(7).should eq "inner:7"
+    OvrOverlaykit::Action.parse_inner("inner:7").should eq 7
+    OvrOverlaykit::Action.parse_inner("inner:-1").should eq 0
+    OvrOverlaykit::Action.parse_inner("inner:").should be_nil
+  end
+end
