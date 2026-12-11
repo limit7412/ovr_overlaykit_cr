@@ -75,22 +75,23 @@ module OvrOverlaykit
 
     # 1 拍進める。いま使えるタブのハンドルを返す。
     def tick(now : Time::Instant = Time.instant) : UInt64?
-      unless @repository.opened?
+      if @repository.opened?
+        if @repository.quit_requested?
+          Log.info { "SteamVR が終了するため、ダッシュボードのタブを消す" }
+          # 終了の途中でつなぎ直すと、SteamVR の終了を待たせる。
+          release(now + @retry_interval)
+          return nil
+        end
+      else
         # 接続がこちらの知らないうちに閉じていたら、前の接続で作ったタブはもう無い。
         forget
-        return connect(now)
+        return nil unless reopen(now)
       end
 
-      if @repository.quit_requested?
-        Log.info { "SteamVR が終了するため、ダッシュボードのタブを消す" }
-        # 終了の途中でつなぎ直すと、SteamVR の終了を待たせる。
-        release(now + @retry_interval)
-        return nil
-      end
+      handle = @handle || create(now)
+      return nil unless handle
 
-      handle = @handle
-      return create(now) unless handle
-
+      # 作った拍でも見る。作ってすぐ見えたタブは、バーに載っている。
       @visible = @repository.visible?(handle)
       return nil if recreate_if_due(now)
       handle
@@ -108,13 +109,19 @@ module OvrOverlaykit
       @next_open = retry_at
     end
 
-    private def connect(now : Time::Instant) : UInt64?
+    # 接続を開き直す。開けたら真を返す。
+    private def reopen(now : Time::Instant) : Bool
       next_open = @next_open
-      return nil if next_open && now < next_open
-      @next_open = now + @retry_interval
-      return nil unless @repository.open
+      return false if next_open && now < next_open
+      # 間隔を空けるのは、開けなかったときだけにする。
+      # つながっていた接続が入れ替わったとき（SteamVR の再起動）は、待たずに作り直せる。
+      unless @repository.open
+        @next_open = now + @retry_interval
+        return false
+      end
 
-      create(now)
+      @next_open = nil
+      true
     end
 
     private def create(now : Time::Instant) : UInt64?

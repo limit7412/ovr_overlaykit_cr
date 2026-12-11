@@ -7,6 +7,9 @@ module FakeOverlayCalls
   class_property texture_error = 0
   class_property last_texture = Pointer(Void).null
 
+  # 消すように頼まれたハンドル。
+  class_property destroyed = [] of UInt64
+
   def self.reset : Nil
     @@raw = 0
     @@texture = 0
@@ -25,6 +28,17 @@ module FakeOverlayCalls
       FakeOverlayCalls.texture += 1
       FakeOverlayCalls.last_texture = texture.value.handle
       FakeOverlayCalls.texture_error
+    end.pointer
+    table.value.create_dashboard_overlay = ->(_key : UInt8*, _name : UInt8*, main : UInt64*, thumbnail : UInt64*) do
+      main.value = 7_u64
+      thumbnail.value = 8_u64
+      0
+    end.pointer
+    table.value.set_overlay_width_in_meters = ->(_handle : UInt64, _width : Float32) { 0 }.pointer
+    table.value.hide_overlay = ->(_handle : UInt64) { 0 }.pointer
+    table.value.destroy_overlay = ->(handle : UInt64) do
+      FakeOverlayCalls.destroyed << handle
+      0
     end.pointer
     table.as(Void*)
   end
@@ -49,6 +63,25 @@ private def texture_overlay(uploader : OvrOverlaykit::TextureUploader?)
 end
 
 describe OvrOverlaykit::SharedOpenVROverlay do
+  describe "#destroy" do
+    it "タブに続けて、アイコンも消す" do
+      overlay = texture_overlay(nil)
+      FakeOverlayCalls.destroyed.clear
+      handle = overlay.create_dashboard("spec.dashboard", "Spec", 2.4_f32).not_nil!
+
+      overlay.destroy(handle)
+      FakeOverlayCalls.destroyed.should eq [7_u64, 8_u64]
+    end
+
+    it "タブを作っていなければ、渡されたハンドルだけを消す" do
+      overlay = texture_overlay(nil)
+      FakeOverlayCalls.destroyed.clear
+
+      overlay.destroy(7_u64)
+      FakeOverlayCalls.destroyed.should eq [7_u64]
+    end
+  end
+
   describe "#set_raw" do
     it "テクスチャを使えるなら、画素をテクスチャへ載せて渡す" do
       uploader = FakeUploader.new
