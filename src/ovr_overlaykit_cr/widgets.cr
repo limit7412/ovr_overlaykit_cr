@@ -1,0 +1,179 @@
+require "./canvas"
+require "./text"
+require "./theme"
+
+module OvrOverlaykit
+  # 良し悪しの色分け。状態を表す字と印に付ける。
+  #
+  # アプリは自分の状態をこの 6 つへ割り当てる。色そのものは Theme の役割が決める。
+  enum Tone
+    # 良し悪しを付けない本文。
+    Text
+    # 補足と、働いていないが困らない状態。
+    Muted
+    # 進んでいる途中など、目を引きたい状態。
+    Accent
+    # 働いている。
+    Ok
+    # 働いているが、利用者が知っておくべきことがある。
+    Warn
+    # 働いていない。
+    Ng
+  end
+
+  # 部品の描き方。ボタン、入と切、値を動かすボタン、タブ、枠を、Theme の値で描く。
+  #
+  # 描くのは見た目だけである。位置と大きさは呼ぶ側が決め、押せる場所（Hit）も呼ぶ側が作る。
+  # 押せる範囲は見た目より広く取りたいことが多く、その広げ方は画面の並べ方で変わるためである。
+  #
+  # 別のデザインシステムを当てるときは、このクラスを継いで、形の違う部品のメソッドだけを書き換える。
+  # 色と寸法だけを変えるなら、Theme を差し替えれば足りる。
+  #
+  # 字は、渡した枠に収まるように小さくし、それでも収まらなければ末尾を切る（Text.fit）。
+  # 訳した言語で文言が伸びても、隣の部品に重ならない。
+  class Widgets
+    getter theme : Theme
+
+    # 部品の縁から字までの余白。
+    LABEL_PAD = 8.0
+    # 文字を打つ欄の縁の太さ。押せる部品の縁より細くして、ボタンと見分ける。
+    TEXT_BOX_BORDER = 1.0
+    # 文字を打つ欄の、縁から字までの余白。
+    TEXT_BOX_PAD = 10.0
+
+    def initialize(@theme : Theme = Theme.default)
+    end
+
+    # 良し悪しの色。
+    def color(tone : Tone) : Color
+      roles = @theme.roles
+      case tone
+      in .text?   then roles.text
+      in .muted?  then roles.muted
+      in .accent? then roles.accent
+      in .ok?     then roles.ok
+      in .warn?   then roles.warn
+      in .ng?     then roles.ng
+      end
+    end
+
+    # 情報をまとめる枠。
+    def panel(canvas : Canvas, x : Float64, y : Float64, width : Float64, height : Float64) : Nil
+      canvas.fill_rect(x, y, width, height, @theme.roles.panel, radius: @theme.components.panel_radius)
+    end
+
+    # 良し悪しを表す丸い印。x と y は印の中心である。
+    def status_dot(canvas : Canvas, x : Float64, y : Float64, tone : Tone, size : Float64 = 12.0) : Nil
+      canvas.fill_rect(x - size / 2, y - size / 2, size, size, color(tone), radius: size / 2)
+    end
+
+    # ボタン。押せるものは縁を強調の色にし、押せないものは縁と字の色を落とす。
+    #
+    # primary は、今押すべきボタンを強調の色で塗る。保存していない変更があるときの保存のボタンなどに使う。
+    # 押せないボタンは、primary を渡しても塗らない。
+    def button(
+      canvas : Canvas, x : Float64, y : Float64, width : Float64, height : Float64, label : String,
+      enabled : Bool = true, primary : Bool = false, size : Float64 = @theme.type.body,
+    ) : Nil
+      roles = @theme.roles
+      parts = @theme.components
+      filled = primary && enabled
+      canvas.fill_rect(x, y, width, height, filled ? roles.accent : roles.control, radius: parts.control_radius)
+      canvas.stroke_rect(x, y, width, height, enabled ? roles.accent : roles.line, radius: parts.control_radius, line: parts.control_border)
+      ink = filled ? roles.background : (enabled ? roles.text : roles.muted)
+      label(canvas, x, y, width, height, label, size, ink, bold: filled)
+    end
+
+    # 取り消せない操作のボタン。縁を、取り消せない操作の色にする。
+    #
+    # 2 回押しで確かめる使い方を想定している。1 回目を押したあとは armed を真にして描く。
+    # 全体をその色で塗り、文言は「もう一度押すと実行」のような確認へ替える。確認の文言は長いので、小さい字で描く。
+    def danger_button(
+      canvas : Canvas, x : Float64, y : Float64, width : Float64, height : Float64, label : String,
+      armed : Bool = false, enabled : Bool = true,
+    ) : Nil
+      roles = @theme.roles
+      parts = @theme.components
+      canvas.fill_rect(x, y, width, height, armed ? roles.danger : roles.control, radius: parts.control_radius)
+      canvas.stroke_rect(x, y, width, height, enabled ? roles.danger : roles.line, radius: parts.control_radius, line: parts.control_border)
+      size = armed ? @theme.type.small : @theme.type.body
+      label(canvas, x, y, width, height, label, size, enabled ? roles.text : roles.muted, bold: armed)
+    end
+
+    # 入と切。入のときは「働いている」の色で塗り、切のときは押せる部品の地のままにする。
+    # label には「入」「切」のような、今の状態を表す文言を渡す。
+    def toggle(
+      canvas : Canvas, x : Float64, y : Float64, width : Float64, height : Float64, on : Bool, label : String,
+      size : Float64 = @theme.type.body,
+    ) : Nil
+      roles = @theme.roles
+      canvas.fill_rect(x, y, width, height, on ? roles.ok : roles.control, radius: height / 2)
+      label(canvas, x, y, width, height, label, size, on ? roles.background : roles.muted, bold: true)
+    end
+
+    # 値を前後へ動かすボタンの片方。label には「−」「+」「<」「>」のような記号を渡す。
+    # 端まで来て動かせないときは、enabled を偽にして色を落とす。
+    def arrow(
+      canvas : Canvas, x : Float64, y : Float64, width : Float64, height : Float64, label : String,
+      enabled : Bool = true, size : Float64 = @theme.type.heading,
+    ) : Nil
+      roles = @theme.roles
+      canvas.fill_rect(x, y, width, height, roles.control, radius: @theme.components.control_radius)
+      canvas.text(x + width / 2, y + height / 2, label, size, enabled ? roles.accent : roles.muted, bold: true, align: Align::Center)
+    end
+
+    # 値を前後へ動かす部品。左から、戻すボタン、値、進めるボタンを並べる。
+    #
+    # x は部品の左端で、全体の幅は arrow_width * 2 + value_width になる。
+    # 数値には {"−", "+"}、候補の並びを移るものには {"<", ">"} のように、動きに合う記号を渡す。
+    # 3 つの左端（戻すボタン、値、進めるボタン）を返す。呼ぶ側は、これを使って押せる場所を作る。
+    def stepper(
+      canvas : Canvas, x : Float64, y : Float64, height : Float64, value : String,
+      arrow_width : Float64, value_width : Float64, labels : {String, String} = {"−", "+"},
+      arrow_size : Float64 = @theme.type.heading,
+    ) : {Float64, Float64, Float64}
+      value_x = x + arrow_width
+      next_x = value_x + value_width
+      arrow(canvas, x, y, arrow_width, height, labels[0], size: arrow_size)
+      label(canvas, value_x, y, value_width, height, value, @theme.type.body, @theme.roles.text)
+      arrow(canvas, next_x, y, arrow_width, height, labels[1], size: arrow_size)
+      {x, value_x, next_x}
+    end
+
+    # タブ。選んでいるものは強調の色で塗り、字を地の色の太字にする。
+    def tab(
+      canvas : Canvas, x : Float64, y : Float64, width : Float64, height : Float64, label : String, selected : Bool,
+      size : Float64 = @theme.type.body, padding : Float64 = LABEL_PAD,
+    ) : Nil
+      roles = @theme.roles
+      canvas.fill_rect(x, y, width, height, selected ? roles.accent : roles.panel, radius: @theme.components.tab_radius)
+      Text.draw_fitted(
+        canvas, x + width / 2, y + height / 2, label, size, selected ? roles.background : roles.text,
+        Math.max(width - padding * 2, 0.0), bold: selected, align: Align::Center)
+    end
+
+    # 文字を打つ欄。値を左に寄せて出す。打てない欄は、字の色を落とす。
+    def text_box(
+      canvas : Canvas, x : Float64, y : Float64, width : Float64, height : Float64, value : String,
+      enabled : Bool = true, size : Float64 = @theme.type.body,
+    ) : Nil
+      roles = @theme.roles
+      radius = @theme.components.control_radius
+      canvas.fill_rect(x, y, width, height, roles.panel, radius: radius)
+      canvas.stroke_rect(x, y, width, height, roles.line, radius: radius, line: TEXT_BOX_BORDER)
+      Text.draw_fitted(
+        canvas, x + TEXT_BOX_PAD, y + height / 2, value, size, enabled ? roles.text : roles.muted,
+        Math.max(width - TEXT_BOX_PAD * 2, 0.0))
+    end
+
+    # 部品の真ん中に、枠へ収めた文言を描く。
+    private def label(
+      canvas : Canvas, x : Float64, y : Float64, width : Float64, height : Float64, text : String,
+      size : Float64, color : Color, bold : Bool = false,
+    ) : Nil
+      Text.draw_fitted(
+        canvas, x + width / 2, y + height / 2, text, size, color, Math.max(width - LABEL_PAD * 2, 0.0),
+        bold: bold, align: Align::Center)
+    end
+  end
+end

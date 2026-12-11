@@ -12,7 +12,7 @@ OpenVR と libcairo は実行時に読むので、使う側の実行ファイル
 
 ## 状態
 
-作り始めたばかりで、版は 0.1.0 である。型とメソッドの名前は、断りなく変わる。
+作り始めたばかりで、版は 0.1 の系列である。型とメソッドの名前は、断りなく変わる。
 
 今あるのは下の層（描画先、SteamVR へ出す手段、入力の読み取り、見た目の値）である。
 設定画面の配置、部品の描き方、タブの寿命の管理はまだ無く、アプリが自分で書く。
@@ -34,6 +34,7 @@ OpenVR と libcairo は実行時に読むので、使う側の実行ファイル
 | `Hit`、`Action` | 押せる場所と、押されたときに行うことの綴り。 | どちらも |
 | `Theme` | 色、字の大きさ、余白、部品の形。基本の値、役割、部品の 3 段で持つ。 | どちらも |
 | `Text` | 文字列を幅へ収める処理と、折り返し。 | どちらも |
+| `Widgets`、`Tone` | 部品の描き方（ボタン、入と切、値を動かすボタン、タブ、枠）と、良し悪しの色分け。継いで形を差し替えられる。 | どちらも |
 | `IconFrame` | タブのアイコンの枠。中の印はアプリが描く。 | どちらも |
 
 ## 使い方
@@ -103,6 +104,17 @@ theme.violations # => 空なら、VR で守る寸法の下限を守れている
 ダッシュボードはレーザーで押し、画面は数メートル先に浮かぶ。
 字の最小の大きさ、押せる部品の最小の高さ、字と地の明るさの比には下限を置いてあり、`Theme#violations` が下回った点を返す。
 
+部品は `Widgets` が描く。位置と大きさは呼ぶ側が決め、押せる場所（`Hit`）も呼ぶ側が作る。
+
+```crystal
+widgets = OvrOverlaykit::Widgets.new(theme)
+widgets.button(canvas, 24.0, 96.0, 240.0, 42.0, "保存", primary: true)
+widgets.toggle(canvas, 24.0, 150.0, 104.0, 42.0, true, "入")
+hits << OvrOverlaykit::Hit.new(24.0, 96.0, 240.0, 42.0, "save")
+```
+
+部品の形を変えるときは、`Widgets` を継いで、そのメソッドだけを書き換える。
+
 ## 動かすのに要るもの
 
 - Crystal 1.19 以上。CI は 1.22.3 で回している。
@@ -117,7 +129,7 @@ crystal spec
 crystal run scripts/preview.cr -- tmp/preview
 ```
 
-`scripts/preview.cr` は、既定のテーマの見本とアイコンの枠を PNG へ描き出す。
+`scripts/preview.cr` は、既定のテーマの見本、部品の見本、アイコンの枠を PNG へ描き出す。
 CI は Linux（libcairo）と Windows（GDI+）の両方で描き、成果物に残す。
 `GdiplusCanvas` と `D3D11Texture` の spec は Windows でだけ動く。
 
