@@ -64,6 +64,9 @@ module OvrOverlaykit
       getter set_font_size : Proc(Void*, Float64, Nil)
       getter text_extents : Proc(Void*, UInt8*, LibCairo::TextExtents*, Nil)
       getter show_text : Proc(Void*, UInt8*, Nil)
+      getter save : Proc(Void*, Nil)
+      getter restore : Proc(Void*, Nil)
+      getter clip : Proc(Void*, Nil)
 
       def initialize(library : Void*)
         @image_surface_create = Proc(Int32, Int32, Int32, Void*).new(Functions.symbol(library, "cairo_image_surface_create"), Pointer(Void).null)
@@ -91,6 +94,9 @@ module OvrOverlaykit
         @set_font_size = Proc(Void*, Float64, Nil).new(Functions.symbol(library, "cairo_set_font_size"), Pointer(Void).null)
         @text_extents = Proc(Void*, UInt8*, LibCairo::TextExtents*, Nil).new(Functions.symbol(library, "cairo_text_extents"), Pointer(Void).null)
         @show_text = Proc(Void*, UInt8*, Nil).new(Functions.symbol(library, "cairo_show_text"), Pointer(Void).null)
+        @save = Proc(Void*, Nil).new(Functions.symbol(library, "cairo_save"), Pointer(Void).null)
+        @restore = Proc(Void*, Nil).new(Functions.symbol(library, "cairo_restore"), Pointer(Void).null)
+        @clip = Proc(Void*, Nil).new(Functions.symbol(library, "cairo_clip"), Pointer(Void).null)
       end
 
       class MissingSymbol < Exception
@@ -210,6 +216,18 @@ module OvrOverlaykit
       @functions.move_to.call(@context, left, baseline)
       source(color)
       @functions.show_text.call(@context, text.to_unsafe)
+    end
+
+    # cairo_clip は、いまの切り抜きと重なる部分へ狭める。入れ子はそのまま重なる。
+    def push_clip(x : Float64, y : Float64, w : Float64, h : Float64) : Nil
+      @functions.save.call(@context)
+      @functions.new_path.call(@context)
+      @functions.rectangle.call(@context, x, y, w, h)
+      @functions.clip.call(@context)
+    end
+
+    def pop_clip : Nil
+      @functions.restore.call(@context)
     end
 
     def text_width(text : String, size : Float64, bold : Bool = false) : Float64

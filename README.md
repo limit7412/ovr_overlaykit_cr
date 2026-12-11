@@ -22,7 +22,7 @@ OpenVR と libcairo は実行時に読むので、使う側の実行ファイル
 
 | 型 | 役割 | 動く OS |
 |---|---|---|
-| `Canvas`、`Color`、`Align` | 描画先の抽象。塗り、枠、線、円弧、文字を描く。 | どちらも |
+| `Canvas`、`Color`、`Align` | 描画先の抽象。塗り、枠、線、円弧、文字を描く。四角で切り抜ける。 | どちらも |
 | `CairoCanvas` | libcairo を実行時に dlopen して描く `Canvas`。 | Linux |
 | `GdiplusCanvas` | GDI+ で描く `Canvas`。画素を倍率で増やして描ける。 | Windows |
 | `RecordingCanvas` | 描いた内容を記録するだけの `Canvas`。画面のコードの spec に使う。 | どちらも |

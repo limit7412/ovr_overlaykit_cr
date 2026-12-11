@@ -52,6 +52,15 @@ module OvrOverlaykit
       text.size * size / 2
     end
 
+    # 切り抜きは :clip と :unclip で記録する。その間の呼び出しが、切り抜きの中で描いたものである。
+    def push_clip(x : Float64, y : Float64, w : Float64, h : Float64) : Nil
+      @calls << Call.new(:clip, x, y, w, h, Color.new(0.0, 0.0, 0.0, 0.0))
+    end
+
+    def pop_clip : Nil
+      @calls << Call.new(:unclip, 0.0, 0.0, 0.0, 0.0, Color.new(0.0, 0.0, 0.0, 0.0))
+    end
+
     def rgba : Bytes
       Bytes.new(@width * @height * 4)
     end

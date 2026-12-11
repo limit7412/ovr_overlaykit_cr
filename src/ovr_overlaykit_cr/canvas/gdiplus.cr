@@ -29,6 +29,8 @@ module OvrOverlaykit
     FILL_ALTERNATE = 0
     # MatrixOrderPrepend
     MATRIX_ORDER_PREPEND = 0
+    # CombineModeIntersect。いまの切り抜きと重なる部分へ狭める。
+    COMBINE_MODE_INTERSECT = 1
     # FlushIntentionSync
     FLUSH_SYNC = 1
 
@@ -74,6 +76,10 @@ module OvrOverlaykit
     fun set_text_rendering_hint = GdipSetTextRenderingHint(graphics : Void*, hint : Int32) : Status
     fun set_pixel_offset_mode = GdipSetPixelOffsetMode(graphics : Void*, mode : Int32) : Status
     fun graphics_clear = GdipGraphicsClear(graphics : Void*, color : UInt32) : Status
+
+    fun save_graphics = GdipSaveGraphics(graphics : Void*, state : UInt32*) : Status
+    fun restore_graphics = GdipRestoreGraphics(graphics : Void*, state : UInt32) : Status
+    fun set_clip_rect = GdipSetClipRect(graphics : Void*, x : Float32, y : Float32, width : Float32, height : Float32, combine_mode : Int32) : Status
 
     fun create_solid_fill = GdipCreateSolidFill(color : UInt32, brush : Void**) : Status
     fun delete_brush = GdipDeleteBrush(brush : Void*) : Status
@@ -215,6 +221,8 @@ module OvrOverlaykit
     end
 
     protected def initialize(@width : Int32, @height : Int32, @scale : Int32, @pixels : Bytes, @bitmap : Void*, @graphics : Void*, @format : Void*)
+      # 切り抜きを重ねるたびに保存した、GDI+ の描画の状態。戻すときに後ろから使う。
+      @clip_states = [] of UInt32
       @family = Pointer(Void).null
       # @family が GDI+ の共有の書体（既定のサンセリフ）か。共有のものは解放しない。
       @family_shared = false
@@ -287,6 +295,19 @@ module OvrOverlaykit
           LibGdiplus.draw_string(@graphics, utf16.to_unsafe, utf16.size, font, pointerof(layout), @format, brush)
         end
       end
+    end
+
+    # 座標は、ほかの描画と同じく倍率を掛ける前の値で渡す。GDI+ が倍率を掛けて切り抜く。
+    def push_clip(x : Float64, y : Float64, w : Float64, h : Float64) : Nil
+      state = 0_u32
+      LibGdiplus.save_graphics(@graphics, pointerof(state))
+      @clip_states << state
+      LibGdiplus.set_clip_rect(@graphics, x.to_f32, y.to_f32, w.to_f32, h.to_f32, LibGdiplus::COMBINE_MODE_INTERSECT)
+    end
+
+    def pop_clip : Nil
+      state = @clip_states.pop?
+      LibGdiplus.restore_graphics(@graphics, state) if state
     end
 
     def text_width(text : String, size : Float64, bold : Bool = false) : Float64

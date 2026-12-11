@@ -23,7 +23,7 @@ The overall plan is tracked in [KxNotifyUtils issue 131](https://github.com/limi
 
 | Type | Role | OS |
 |---|---|---|
-| `Canvas`, `Color`, `Align` | Abstract drawing surface: fills, strokes, lines, arcs, text. | Both |
+| `Canvas`, `Color`, `Align` | Abstract drawing surface: fills, strokes, lines, arcs, text, and rectangular clipping. | Both |
 | `CairoCanvas` | `Canvas` that loads libcairo with dlopen at run time. | Linux |
 | `GdiplusCanvas` | `Canvas` backed by GDI+. Can render at a pixel scale. | Windows |
 | `RecordingCanvas` | `Canvas` that only records calls, for specs of screen code. | Both |

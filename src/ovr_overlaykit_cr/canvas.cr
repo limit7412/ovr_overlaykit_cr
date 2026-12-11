@@ -58,6 +58,32 @@ module OvrOverlaykit
     # 文字を描いたときの幅。折り返しに使う。
     abstract def text_width(text : String, size : Float64, bold : Bool = false) : Float64
 
+    # 四角の中だけに描く。ブロックの中で描いたもののうち、四角からはみ出した部分は描かれない。
+    # 枠からはみ出す内容を切り落とすときと、送れる領域で行の途中までを見せるときに使う。
+    #
+    # 入れ子にできる。内側では、外側の四角と重なる部分だけに描く。
+    # ブロックを抜けると、例外で抜けたときも含めて、切り抜きは元へ戻る。
+    # ブロックの中で clear は呼ばない。切り抜きに従うかが実装で揃わない。
+    def clip(x : Float64, y : Float64, w : Float64, h : Float64, & : ->) : Nil
+      push_clip(x, y, w, h)
+      begin
+        yield
+      ensure
+        pop_clip
+      end
+    end
+
+    # 切り抜きを 1 段重ねる。clip から呼ぶ。pop_clip と対にして呼ぶこと。
+    #
+    # 既定では何もしない。切り抜きを持たない実装（アプリが spec のために書いた Canvas など）は、
+    # 書き足さなくても動く。その実装では、はみ出した部分もそのまま描かれる。
+    def push_clip(x : Float64, y : Float64, w : Float64, h : Float64) : Nil
+    end
+
+    # 切り抜きを 1 段戻す。
+    def pop_clip : Nil
+    end
+
     # 描いた内容を、上の行から順に RGBA（1 画素 4 バイト、乗算済みでない値）で返す。IVROverlay が受け取る形である。
     abstract def rgba : Bytes
   end
