@@ -26,6 +26,11 @@ private class FakeTabRepository < OvrOverlaykit::OverlayRepository
     @opened = false
   end
 
+  # 接続が入れ替わったことにする。開き直せば、すぐにつながる。
+  def drop : Nil
+    @opened = false
+  end
+
   def create_dashboard(key : String, name : String, width_m : Float32) : UInt64?
     return nil unless creatable?
     handle = (@created.size + 1).to_u64
@@ -114,6 +119,16 @@ describe OvrOverlaykit::DashboardTab do
 
     repository.running = true
     tab.tick(now + 31.seconds).should eq 2_u64
+  end
+
+  it "接続が入れ替わっただけなら、間隔を待たずに作り直す" do
+    repository = FakeTabRepository.new
+    tab = new_tab(repository)
+    now = Time.instant
+    tab.tick(now)
+
+    repository.drop
+    tab.tick(now + 1.second).should eq 2_u64
   end
 
   it "SteamVR が終了しようとしていたら、タブを消して閉じ、間隔が過ぎるまでつなぎ直さない" do
@@ -221,6 +236,19 @@ describe OvrOverlaykit::DashboardTab do
       tab.visible?.should be_true
       repository.shown = false
 
+      tab.tick(now + 1.hour).should eq 1_u64
+      repository.destroyed.should be_empty
+    end
+
+    it "作った拍に見えていたら、予定を取り消す" do
+      repository = FakeTabRepository.new
+      repository.shown = true
+      tab = new_tab(repository, [30.seconds])
+      now = Time.instant
+      tab.tick(now).should eq 1_u64
+      tab.visible?.should be_true
+
+      repository.shown = false
       tab.tick(now + 1.hour).should eq 1_u64
       repository.destroyed.should be_empty
     end

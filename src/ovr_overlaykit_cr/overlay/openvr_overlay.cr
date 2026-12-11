@@ -34,7 +34,7 @@ module OvrOverlaykit
       @system = Pointer(LibOpenVR::IVRSystemFnTable).null
       @overlay = Pointer(LibOpenVR::IVROverlayFnTable).null
       @opened = false
-      # 直前に作ったタブのアイコンのハンドル。タブを消すと SteamVR がアイコンも消す。
+      # 直前に作ったタブのアイコンのハンドル。タブを消すときに、これも消す。
       @thumbnail = LibOpenVR::OVERLAY_HANDLE_INVALID
       @reported_init_error = nil.as(Int32?)
       @logged_library_path = nil.as(String?)
@@ -117,8 +117,16 @@ module OvrOverlaykit
     def destroy(handle : UInt64) : Nil
       return unless @opened
 
-      Proc(UInt64, Int32).new(@overlay.value.hide_overlay, Pointer(Void).null).call(handle)
-      Proc(UInt64, Int32).new(@overlay.value.destroy_overlay, Pointer(Void).null).call(handle)
+      hide = Proc(UInt64, Int32).new(@overlay.value.hide_overlay, Pointer(Void).null)
+      destroy = Proc(UInt64, Int32).new(@overlay.value.destroy_overlay, Pointer(Void).null)
+      hide.call(handle)
+      destroy.call(handle)
+      # アイコンも続けて消す。タブを消して作り直す手順（DashboardTab の recreate_delays）は、
+      # 両方を消す形で実機の動きを確かめてある。SteamVR が先に消していれば、エラーが返るだけである。
+      unless @thumbnail == LibOpenVR::OVERLAY_HANDLE_INVALID
+        hide.call(@thumbnail)
+        destroy.call(@thumbnail)
+      end
       @thumbnail = LibOpenVR::OVERLAY_HANDLE_INVALID
     end
 
