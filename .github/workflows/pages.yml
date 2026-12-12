@@ -45,9 +45,19 @@ jobs:
       - name: サイトを組み立てる
         run: ./scripts/build_site.sh _site
 
-      - uses: actions/upload-pages-artifact@v5.0.0
+      # actions/upload-pages-artifact が行うのと同じことを、ここで行う。
+      # そのアクションは中で別のアクションを呼ぶので、actions.lock に入れ子の依存を書く必要がある。
+      # 手で書ける形ではないため、tar にまとめて、すでに使っている actions/upload-artifact で渡す。
+      # actions/deploy-pages は、github-pages という名前の成果物にある artifact.tar を公開する。
+      - name: サイトを 1 つの tar にまとめる
+        run: tar --dereference --hard-dereference --directory _site -cf "$RUNNER_TEMP/artifact.tar" --exclude=.git --exclude=.github .
+
+      - uses: actions/upload-artifact@v7.0.2
         with:
-          path: _site
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 1
+          if-no-files-found: error
 
   deploy:
     name: 公開する
