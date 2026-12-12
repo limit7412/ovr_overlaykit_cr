@@ -30,7 +30,7 @@ The overall plan is tracked in [KxNotifyUtils issue 131](https://github.com/limi
 | `OverlayRepository` | Abstract way to show a dashboard tab. | Both |
 | `OpenVROverlay` | Loads libopenvr_api.so and initializes OpenVR itself. | Linux |
 | `SharedOpenVROverlay` | Borrows an OpenVR connection the application already opened. | Both |
-| `OverlayPointer`, `Input` | Laser pointer motion, scroll, keyboard, the close button, and the tab becoming visible. | Both |
+| `OverlayPointer`, `Input` | Laser pointer motion, scroll, keyboard, the close button, the tab becoming visible, and haptic feedback on the controller. | Both |
 | `DashboardTab` | Tab lifecycle: reconnecting to SteamVR, cleaning up on quit, and recreating a tab that did not reach the Steam bar. | Both |
 | `TextureUploader`, `D3D11Texture` | Hands the screen over as a texture, which avoids flicker on update. | Windows |
 | `Hit`, `Action` | Clickable regions and the spelling of their actions. | Both |
@@ -43,6 +43,7 @@ The overall plan is tracked in [KxNotifyUtils issue 131](https://github.com/limi
 | `SettingsForm` | Holds settings values and builds rows. A subclass chooses between draft-then-save and save-on-every-press. | Both |
 | `SettingsColumn` | Settings laid out in one column of the screen: equal-width tabs and rows for toggles, numbers, and choices. It returns the bottom of the last row so the app can draw its own panels below. Dimensions come from `Style`. | Both |
 | `Confirm` | Two-press confirmation: lets an irreversible action through only when the same target is pressed twice within a timeout. | Both |
+| `LongPress` | Long press: fires once the pointer has stayed down long enough, and cancels when the laser moves away or leaves. Reports progress too. | Both |
 | `Scroller`, `Scrollable` | Scrolls an inner document with buttons, grab-and-drag, inertia, and the thumbstick. | Both |
 | `IconFrame` | The frame of the tab icon. The application draws the glyph. | Both |
 | `Outline` | A fillable outline made of lines and curves. Parses the `d` attribute of an SVG path; fill it with `Canvas#fill_outline`. | Both |

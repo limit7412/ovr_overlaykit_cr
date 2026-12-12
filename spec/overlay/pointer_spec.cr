@@ -8,6 +8,8 @@ module FakePointerCalls
   # キーボードに打ってある文字と、出すように頼まれたキーボード（説明、最初の文字、行の種類、フラグ）。
   class_property keyboard_text = ""
   class_property shown = [] of {String, String, Int32, UInt32}
+  # 震わせるように頼まれた内容（長さ、回数、強さ）。
+  class_property haptics = [] of {Float32, Float32, Float32}
   # 立てるように頼まれたフラグ（フラグ、入切）。
   class_property flags = [] of {Int32, Bool}
 
@@ -23,6 +25,10 @@ module FakePointerCalls
     end.pointer
     table.value.set_overlay_flag = ->(_handle : UInt64, flag : Int32, enabled : Bool) do
       FakePointerCalls.flags << {flag, enabled}
+      0
+    end.pointer
+    table.value.trigger_laser_mouse_haptic_vibration = ->(_handle : UInt64, seconds : Float32, frequency : Float32, amplitude : Float32) do
+      FakePointerCalls.haptics << {seconds, frequency, amplitude}
       0
     end.pointer
     table.value.poll_next_overlay_event = ->(_handle : UInt64, event : Void*, size : UInt32) do
@@ -125,6 +131,33 @@ describe OvrOverlaykit::OverlayPointer do
     FakePointerCalls.flags.clear
     OvrOverlaykit::OverlayPointer.enable_close(FakePointerCalls.table, 7_u64).should eq 0
     FakePointerCalls.flags.should eq [{1 << 25, true}]
+  end
+
+  it "コントローラーを震わせる。強さは 1.0 までに収める" do
+    FakePointerCalls.haptics.clear
+    OvrOverlaykit::OverlayPointer.haptic(FakePointerCalls.table, 7_u64, 0.02, 150.0, 2.0).should eq 0
+    FakePointerCalls.haptics.should eq [{0.02_f32, 150.0_f32, 1.0_f32}]
+  end
+
+  it "長さか回数か強さが 0 のとき、壊れた値のときは、震わせない" do
+    FakePointerCalls.haptics.clear
+    table = FakePointerCalls.table
+    OvrOverlaykit::OverlayPointer.haptic(table, 7_u64, 0.0, 150.0, 0.5).should eq 0
+    OvrOverlaykit::OverlayPointer.haptic(table, 7_u64, 0.02, -1.0, 0.5).should eq 0
+    OvrOverlaykit::OverlayPointer.haptic(table, 7_u64, 0.02, 150.0, Float64::NAN).should eq 0
+    OvrOverlaykit::OverlayPointer.haptic(table, 7_u64, Float64::INFINITY, 150.0, 0.5).should eq 0
+    FakePointerCalls.haptics.should be_empty
+  end
+
+  it "借りた接続でも、つながっている間だけ震わせる" do
+    FakePointerCalls.haptics.clear
+    table = FakePointerCalls.table.as(Void*)
+    overlay = OvrOverlaykit::SharedOpenVROverlay.new(-> { true }, -> { 1_i64 }, ->(_version : String) { table })
+    overlay.haptic(7_u64).should be_false
+
+    overlay.open
+    overlay.haptic(7_u64).should be_true
+    FakePointerCalls.haptics.should eq [{0.02_f32, 150.0_f32, 0.5_f32}]
   end
 
   it "アイコンの「閉じる」が押されたことを読む" do

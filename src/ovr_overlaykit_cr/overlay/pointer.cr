@@ -47,6 +47,22 @@ module OvrOverlaykit
       flag.call(handle, LibOpenVR::OVERLAY_FLAG_ENABLE_CONTROL_BAR_CLOSE, true)
     end
 
+    # レーザーを当てている手のコントローラーを震わせる。
+    #
+    # 壊れた値（数でない、無限大）と負の値は 0 にし、強さは 1.0 までに収める。長さと回数が 0 なら呼ばない。
+    def self.haptic(
+      table : LibOpenVR::IVROverlayFnTable*, handle : UInt64, seconds : Float64, frequency : Float64, amplitude : Float64,
+    ) : Int32
+      seconds = seconds.finite? ? Math.max(seconds, 0.0) : 0.0
+      frequency = frequency.finite? ? Math.max(frequency, 0.0) : 0.0
+      amplitude = amplitude.finite? ? amplitude.clamp(0.0, 1.0) : 0.0
+      return LibOpenVR::ERROR_NONE if seconds == 0.0 || frequency == 0.0 || amplitude == 0.0
+
+      vibrate = Proc(UInt64, Float32, Float32, Float32, Int32).new(
+        table.value.trigger_laser_mouse_haptic_vibration, Pointer(Void).null)
+      vibrate.call(handle, seconds.to_f32, frequency.to_f32, amplitude.to_f32)
+    end
+
     # キーボードで打てる文字数の上限。GetKeyboardText へ渡す領域の大きさでもある。
     KEYBOARD_MAX_CHARS = 4096
 

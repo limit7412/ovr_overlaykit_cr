@@ -182,6 +182,12 @@ module OvrOverlaykit
       check("SetOverlayFlag", OverlayPointer.enable_close(@overlay, handle))
     end
 
+    def haptic(handle : UInt64, seconds : Float64 = 0.02, frequency : Float64 = 150.0, amplitude : Float64 = 0.5) : Bool
+      return false unless @opened
+
+      check("TriggerLaserMouseHapticVibration", OverlayPointer.haptic(@overlay, handle, seconds, frequency, amplitude))
+    end
+
     def input(handle : UInt64, height : Int32) : Input
       return Input.new([] of Click) unless @opened
 
