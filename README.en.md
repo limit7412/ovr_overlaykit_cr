@@ -84,7 +84,7 @@ crystal run scripts/preview.cr -- tmp/preview
 
 Source comments and commit messages are written in Japanese.
 
-`./scripts/build_site.sh _site` builds the website: the pages under `site/`, the sample images, and the API reference from `crystal docs`. Code shown on the pages is copied from `examples/` at build time. A workflow rebuilds it on every push to master and puts the result on the `gh-pages` branch.
+`./scripts/build_site.sh _site` builds the website: the pages under `site/`, the sample images, and the API reference from `crystal docs`. Code shown on the pages is copied from `examples/` at build time. A workflow rebuilds it on every push to master and deploys it to GitHub Pages.
 
 The version lives in `shard.yml`. When a pull request that bumps it lands on master, a workflow creates the `v<version>` tag and release. Tags are never pushed by hand.
 

@@ -1,13 +1,8 @@
-# ランディングページ、使い方の案内、見本の画像、API の一覧を組み立てて、gh-pages ブランチへ置く。
+# ランディングページ、使い方の案内、見本の画像、API の一覧を組み立てて、GitHub Pages へ出す。
 #
-# GitHub Pages は、リポジトリの設定で「gh-pages ブランチから公開する」にしておく。
+# GitHub が勧める形に合わせ、組み立てた結果を成果物として渡して公開する。公開用のブランチは作らない。
+# リポジトリの Settings → Pages で、Source を「GitHub Actions」にしておく。
 # master に入るたびに組み立て直すので、サイトは master の内容に追従する。
-#
-# 公開用のアクション（actions/deploy-pages など）を使わず git で push するのは、
-# uses: を増やさずに済ませるためである。
-# ワークフローのトークンで push したコミットでは、GitHub Pages の組み立ては始まらない。
-# そのため、push のあとで API から組み立てを頼む。
-# gh-pages は毎回 1 つのコミットで置き換える。画像を含むので、履歴を積むとリポジトリが太る。
 
 name: pages
 
@@ -20,26 +15,24 @@ on:
 permissions:
   contents: read
 
-# 続けて push されたときに、古い内容が後から置かれないようにする。
+# 続けて push されたときに、古い内容が後から出ないようにする。公開の途中では止めない。
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: サイトを組み立てて公開する
+  build:
+    name: サイトを組み立てる
     # 手で実行したときに、master 以外の内容を公開しない。
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
-    permissions:
-      # gh-pages ブランチへの push に必要
-      contents: write
-      # GitHub Pages の組み立てを頼むのに必要
-      pages: write
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+
+      # GitHub Pages が有効で、Source が「GitHub Actions」であることを確かめる。違えばここで止まる。
+      - uses: actions/configure-pages@v6.0.0
 
       - uses: crystal-lang/install-crystal@v1.10.0
         with:
@@ -52,36 +45,22 @@ jobs:
       - name: サイトを組み立てる
         run: ./scripts/build_site.sh _site
 
-      - name: gh-pages ブランチへ置く
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          SOURCE: ${{ github.sha }}
-        run: |
-          set -euo pipefail
+      - uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: _site
 
-          cd _site
-          git init --quiet --initial-branch gh-pages
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add --all
-          git commit --quiet --message "サイトを組み立て直す（$SOURCE）"
-          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" gh-pages
-
-      - name: GitHub Pages の組み立てを頼む
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-
-          # 404 は、リポジトリの設定で GitHub Pages をまだ有効にしていないことを表す。
-          # 最初の実行では gh-pages ブランチがまだ無く、有効にできないので、失敗にしない。
-          if RESULT="$(gh api -X POST "repos/$REPO/pages/builds" 2>&1)"; then
-            echo "組み立てを頼んだ"
-          elif grep -q "HTTP 404" <<<"$RESULT"; then
-            echo "::warning::GitHub Pages が有効になっていない。Settings の Pages で、gh-pages ブランチから公開する設定にする"
-          else
-            echo "$RESULT" >&2
-            exit 1
-          fi
+  deploy:
+    name: 公開する
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      # GitHub Pages への公開に必要
+      pages: write
+      # 公開の出どころがこのワークフローであることを示すのに必要
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5.0.1

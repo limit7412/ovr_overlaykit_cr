@@ -153,7 +153,7 @@ CI は Linux（libcairo）と Windows（GDI+）の両方で描き、成果物に
 
 `site/` のページ、見本の画像、`crystal docs` の API の一覧を `_site` へ組み立てる。
 ページに載せるコードは、組み立てるときに `examples/` から写す。CI が型検査しているファイルなので、載っているコードは動く。
-master に入ると、`.github/workflows/pages.yml` が組み立て直して `gh-pages` ブランチへ置く。
+master に入ると、`.github/workflows/pages.yml` が組み立て直して GitHub Pages へ出す。
 
 ### 版とリリース
 
