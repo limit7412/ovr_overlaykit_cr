@@ -20,5 +20,10 @@ crystal run scripts/build_site.cr -- "$OUTPUT"
 crystal run scripts/preview.cr -- "$OUTPUT/images"
 crystal docs --output "$OUTPUT/api"
 
+# ページの og:image は、見本と一緒に描いた画像を絶対 URL で指している。無ければ、貼った先で画像が出ない。
+for image in ogp.png ogp-en.png; do
+  [ -f "$OUTPUT/images/$image" ] || { echo "OGP の画像が無い: images/$image" >&2; exit 1; }
+done
+
 # GitHub Pages が Jekyll で処理し直さないようにする。
 touch "$OUTPUT/.nojekyll"

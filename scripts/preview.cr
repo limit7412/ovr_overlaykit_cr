@@ -1,4 +1,4 @@
-# 既定のテーマの見本、部品の見本、配置の見本、設定のページの見本、タブのアイコンの枠を PNG へ描き出す。
+# 既定のテーマの見本、部品の見本、配置の見本、設定のページの見本、サイトの OGP の画像、タブのアイコンの枠を PNG へ描き出す。
 #
 # 実機なしで、色と字の大きさ、2 つの描画先（libcairo、GDI+）の描いた結果を目で確かめるために使う。
 # 動かしている OS の描画先で描く。Linux では libcairo、Windows では GDI+ である。
@@ -8,7 +8,7 @@
 # 使い方:
 #   crystal run scripts/preview.cr -- [出力先のディレクトリ]
 #
-# 出力先を省くと tmp/preview に書く。theme.png、widgets.png、widgets-fluent.png、settings-fluent.png、settings-document-fluent.png、settings-column-fluent.png、layout.png、layout-small.png、settings.png、settings-document.png、settings-column.png、icons.png、icon.png、icon-test.png ができる。
+# 出力先を省くと tmp/preview に書く。theme.png、widgets.png、widgets-fluent.png、settings-fluent.png、settings-document-fluent.png、settings-column-fluent.png、layout.png、layout-small.png、settings.png、settings-document.png、settings-column.png、icons.png、ogp.png、ogp-en.png、icon.png、icon-test.png ができる。
 # 環境変数 PREVIEW_FONT に書体の名前を入れると、その書体で描く。
 require "file_utils"
 require "../src/ovr_overlaykit_cr"
@@ -314,6 +314,71 @@ begin
     x += 68.0
   end
   abort "icons.png を書けなかった" unless canvas.write_png(File.join(output, "icons.png"))
+end
+
+# サイトを SNS やチャットに貼ったときに出る画像（OGP）。日本語のページ用と、英語のページ用を描く。
+# 貼った先では幅 500 ほどに縮むので、見出しを大きく取り、下に部品を 1 枚の枠で並べる。
+# 大きさは、貼った先の多くが前提にしている 1200x630 である。
+OGP_WIDTH  = 1200
+OGP_HEIGHT =  630
+
+ogp_cards = {
+  "ogp.png" => {
+    lines: {"SteamVR ダッシュボードのための", "Crystal 製 UI キット"},
+    lead:  "ブラウザエンジンも GUI ツールキットも要りません",
+    tabs:  %w[全般 長押し 省電力 更新],
+    rows:  {"通知を中継する", "入", "表示する秒数", "5 秒"},
+    state: {"働いている", "ボタン", "もう一度押すと実行", "保存"},
+  },
+  "ogp-en.png" => {
+    lines: {"A Crystal UI kit", "for the SteamVR dashboard"},
+    lead:  "No browser engine, no GUI toolkit",
+    tabs:  ["General", "Long press", "Power", "Update"],
+    rows:  {"Relay notifications", "On", "Seconds to show", "5 s"},
+    state: {"Running", "Button", "Press again to run", "Save"},
+  },
+}
+ogp_cards.each do |name, card|
+  canvas = preview_canvas(OGP_WIDTH, OGP_HEIGHT)
+  ENV["PREVIEW_FONT"]?.try { |font| canvas.font_family = font }
+  canvas.clear(roles.background)
+  edge = 64.0
+  inner = OGP_WIDTH - edge * 2
+
+  canvas.text(edge, 78.0, "ovr_overlaykit_cr", 32.0, roles.accent, bold: true)
+  card[:lines].each_with_index do |line, index|
+    OvrOverlaykit::Text.draw_fitted(canvas, edge, 160.0 + index * 82.0, line, 64.0, roles.text, inner, bold: true)
+  end
+  OvrOverlaykit::Text.draw_fitted(canvas, edge, 316.0, card[:lead], 30.0, roles.muted, inner)
+
+  # 部品の枠。上からタブ、設定の行、ボタンの行。
+  height = 46.0
+  top = 366.0
+  widgets.panel(canvas, edge, top, inner, 210.0)
+  left = edge + 24.0
+  right = edge + inner - 24.0
+
+  y = top + 20.0
+  card[:tabs].each_with_index do |label, index|
+    widgets.tab(canvas, left + index * 176.0, y, 168.0, height, label, index == 0)
+  end
+  widgets.button(canvas, right - 168.0, y, 168.0, height, card[:state][3], primary: true)
+
+  y += height + 16.0
+  half = (right - left) / 2
+  canvas.text(left, y + height / 2, card[:rows][0], type.body, roles.text)
+  widgets.toggle(canvas, left + half - 24.0 - 104.0, y, 104.0, height, true, card[:rows][1])
+  canvas.text(left + half + 24.0, y + height / 2, card[:rows][2], type.body, roles.text)
+  widgets.stepper(canvas, right - 232.0, y, height, card[:rows][3], 56.0, 120.0)
+
+  y += height + 16.0
+  widgets.status_dot(canvas, left + 6.0, y + height / 2, OvrOverlaykit::Tone::Ok)
+  canvas.text(left + 22.0, y + height / 2, card[:state][0], type.body, roles.text)
+  widgets.button(canvas, left + half - 24.0 - 200.0, y, 200.0, height, card[:state][1])
+  widgets.danger_button(canvas, left + half + 24.0, y, 244.0, height, card[:state][2], armed: true)
+  widgets.text_box(canvas, right - 232.0, y, 232.0, height, "frame.local")
+
+  abort "#{name} を書けなかった" unless canvas.write_png(File.join(output, name))
 end
 
 # タブのアイコンの枠。印は、見本として丸を 1 つ描く。
