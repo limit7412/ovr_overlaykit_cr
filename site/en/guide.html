@@ -36,6 +36,7 @@
         <li><a href="#confirm">Two-press confirmation and long press</a></li>
         <li><a href="#icons">Icons</a></li>
         <li><a href="#theme">Change the look</a></li>
+        <li><a href="#design">Apply another design system</a></li>
         <li><a href="#spec">Write specs</a></li>
       </ol>
     </nav>
@@ -139,6 +140,25 @@
         <!-- snippet: examples/guide.cr#見た目を変える -->
         <p>A dashboard is pressed with a laser and floats a few meters away. Minimum text size, minimum control height and the contrast between text and background have lower bounds, and <code>violations</code> lists what falls below them. Asserting that it is empty in your own specs keeps a theme change from shipping an unreadable screen.</p>
         <img class="shot" src="../images/theme.png" width="1024" height="640" loading="lazy" alt="Default theme sample: color roles and the type scale.">
+      </section>
+
+      <section id="design">
+        <h2>Apply another design system</h2>
+        <p>The default look is a single one: rounded controls on a dark background. To apply another design system, replace <a href="../api/OvrOverlaykit/Widgets.html"><code>Widgets</code></a>, the object that draws the controls. <a href="../api/OvrOverlaykit/Fluent.html"><code>Fluent</code></a>, modeled on the Fluent 2 dark theme, ships as a sample.</p>
+        <!-- snippet: examples/guide.cr#別のデザインシステムを当てる -->
+        <p><code>SettingsPage</code> and <code>SettingsColumn</code> draw their own text and lines with the theme of the widgets you pass, so one object gives the whole screen the same look. The pressable regions stay the same.</p>
+        <img class="shot" src="../images/widgets-fluent.png" width="1024" height="640" loading="lazy" alt="Fluent-style widget samples: outlined buttons, a filled blue button, switches, steppers with icons, underlined tabs and a panel with a shadow.">
+        <img class="shot" src="../images/settings-fluent.png" width="1024" height="640" loading="lazy" alt="Fluent-style settings page sample: underlined tabs, rows with switches and rows whose values move with icon buttons.">
+        <p>A design system of your own has two parts. Values such as colors, corner radii, border widths and padding go into a <code>Theme</code>. Differences in shape that values cannot express go into a subclass of <code>Widgets</code> that overrides only the methods of those controls.</p>
+        <!-- snippet: examples/guide.cr#自分のデザインシステムを作る -->
+        <p>These are the points you can replace.</p>
+        <ul>
+          <li>The fill and text colors of emphasized controls (the primary button, the selected tab) can be set apart from the accent color used for lines and symbols, with <code>accent_ground</code> and <code>accent_text</code> in <code>Roles</code>.</li>
+          <li>Label padding and the border width of text boxes are held by <code>Components</code>.</li>
+          <li><code>Widgets#symbol</code> draws the symbol on a stepper button. Override it to draw an icon instead of a character.</li>
+          <li><code>Canvas#shadow_rect</code> draws a panel shadow. It stacks translucent rectangles, so the edge fades in steps.</li>
+        </ul>
+        <p><code>Fluent</code> takes colors, corner radii, shadows and control shapes. Type sizes and control heights stay at the defaults, because Fluent's dimensions are tuned for mouse and touch and are too small for a dashboard pressed with a laser. Whatever design system you apply, check that <code>violations</code> is empty.</p>
       </section>
 
       <section id="spec">

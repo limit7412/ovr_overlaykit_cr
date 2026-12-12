@@ -90,6 +90,27 @@ roles = Kit::Theme::Roles.new(accent: Kit::Color.hex(0xff8a3d))
 orange = theme.copy_with(roles: roles)
 puts orange.violations.empty? ? "VR で守る寸法の下限を守れている" : orange.violations.join("\n")
 
+# --- 別のデザインシステムを当てる ---
+fluent = Kit::Fluent.widgets
+canvas.clear(fluent.theme.roles.background)
+fluent.button(canvas, 24.0, 96.0, 240.0, 42.0, "保存", primary: true)
+# 設定画面は、渡した部品と、その部品のテーマで描く。
+Kit::SettingsPage.new(fluent).render(canvas, [] of Kit::Hit, tabs)
+
+# --- 自分のデザインシステムを作る ---
+# 形の違う部品だけを書き換える。ここでは、枠を塗らずに線で囲む。
+class OutlineWidgets < Kit::Widgets
+  def panel(canvas : Kit::Canvas, x : Float64, y : Float64, width : Float64, height : Float64) : Nil
+    canvas.stroke_rect(x, y, width, height, @theme.roles.line, radius: @theme.components.panel_radius)
+  end
+end
+
+# 値はテーマへ入れる。ここでは、角を丸めない。
+square = theme.copy_with(components: Kit::Theme::Components.new(panel_radius: 0.0, control_radius: 0.0, tab_radius: 0.0))
+own = OutlineWidgets.new(square)
+own.panel(canvas, 24.0, 160.0, 400.0, 120.0)
+Kit::SettingsColumn.new(own).render(canvas, [] of Kit::Hit, tabs, "general")
+
 # --- spec で確かめる ---
 puts canvas.texts.includes?("保存")
 puts hits.map(&.action).join(" ")

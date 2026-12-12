@@ -288,6 +288,15 @@ describe OvrOverlaykit::SettingsPage do
     canvas.calls.any? { |call| call.color == default.roles.accent }.should be_false
   end
 
+  it "部品だけを渡したら、画面が描く字も部品のテーマで描く" do
+    widgets = Kit::Fluent.widgets
+    page = Kit::SettingsPage.new(widgets)
+    canvas = recording
+    page.render(canvas, [] of Kit::Hit, one_tab([row("x", Kit::SettingKind::Toggle)]))
+    canvas.calls.find!(&.text.==("行 x")).color.should eq widgets.theme.roles.text
+    canvas.calls.any? { |call| call.color == Kit::Theme.default.roles.text }.should be_false
+  end
+
   describe "Style" do
     it "渡した四角と寸法で並べる" do
       style = Kit::SettingsPage::Style.new(area: Kit::Rect.new(100.0, 50.0, 600.0, 400.0), row_h: 60.0, tab_h: 30.0, content_gap: 10.0)

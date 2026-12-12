@@ -81,14 +81,17 @@ module OvrOverlaykit
     getter scroll_track : ScrollTrack?
 
     @widgets : Widgets
+    @theme : Theme
 
-    # widgets を省くと、theme から作る。ページが描く字と、部品が描く字を、同じテーマに揃えるためである。
-    # 形を差し替えた Widgets を渡すときは、同じ theme で作ったものを渡す。
+    # widgets を省くと、theme から作る。theme を省くと、widgets が持つテーマを使う。
+    # ページが描く字と、部品が描く字を、同じテーマに揃えるためである。
+    # 形を差し替えた Widgets を渡すときは、widgets だけを渡せば足りる。
     # toggle_label は、入と切の表示に出す文言を返す。言語が途中で替わってもよいよう、描くたびに呼ぶ。
     def initialize(
-      widgets : Widgets? = nil, @theme : Theme = Theme.default, @style : Style = Style.new,
+      widgets : Widgets? = nil, theme : Theme? = nil, @style : Style = Style.new,
       @toggle_label : Proc(Bool, String) = ->(on : Bool) { on ? "ON" : "OFF" },
     )
+      @theme = theme || widgets.try(&.theme) || Theme.default
       @widgets = widgets || Widgets.new(@theme)
     end
 

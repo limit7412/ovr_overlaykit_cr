@@ -208,6 +208,42 @@ describe OvrOverlaykit::Widgets do
     end
   end
 
+  describe "テーマで替える値" do
+    it "強調して塗る部品は、テーマが別に指定した地と字の色で描く" do
+      ground = OvrOverlaykit::Color.hex(0x106ebe)
+      white = OvrOverlaykit::Color.hex(0xffffff)
+      custom = OvrOverlaykit::Widgets.new(theme.copy_with(roles: OvrOverlaykit::Theme::Roles.new(accent_ground: ground, accent_text: white)))
+      canvas = recording
+      custom.button(canvas, 0.0, 0.0, 200.0, 40.0, "保存", primary: true)
+      custom.tab(canvas, 0.0, 60.0, 200.0, 40.0, "全般", true)
+
+      fills(canvas).should eq [ground, ground]
+      text_calls(canvas).map(&.color).should eq [white, white]
+    end
+
+    it "文字を打つ欄は、テーマの縁の太さと余白で描く" do
+      custom = OvrOverlaykit::Widgets.new(theme.copy_with(
+        components: OvrOverlaykit::Theme::Components.new(text_box_pad: 30.0)))
+      canvas = recording
+      custom.text_box(canvas, 100.0, 0.0, 300.0, 40.0, "abc")
+
+      text_calls(canvas).first.x.should eq 130.0
+    end
+  end
+
+  describe "#symbol" do
+    it "値を動かすボタンの記号は、symbol を通して描く" do
+      canvas = recording
+      DotSymbolWidgets.new.arrow(canvas, 0.0, 0.0, 56.0, 40.0, "+")
+
+      text_calls(canvas).should be_empty
+      dot = canvas.calls.last
+      dot.kind.should eq :fill_rect
+      {dot.x, dot.y, dot.w, dot.h}.should eq({24.0, 16.0, 8.0, 8.0})
+      dot.color.should eq roles.accent
+    end
+  end
+
   it "継いだクラスで、部品の形を差し替えられる" do
     canvas = recording
     SquareToggleWidgets.new.toggle(canvas, 0.0, 0.0, 104.0, 42.0, true, "入")
@@ -222,5 +258,14 @@ private class SquareToggleWidgets < OvrOverlaykit::Widgets
     size : Float64 = @theme.type.body,
   ) : Nil
     canvas.stroke_rect(x, y, width, height, color(OvrOverlaykit::Tone::Ok))
+  end
+end
+
+private class DotSymbolWidgets < OvrOverlaykit::Widgets
+  def symbol(
+    canvas : OvrOverlaykit::Canvas, x : Float64, y : Float64, width : Float64, height : Float64, label : String,
+    size : Float64, color : OvrOverlaykit::Color,
+  ) : Nil
+    canvas.fill_rect(x + width / 2 - 4.0, y + height / 2 - 4.0, 8.0, 8.0, color, radius: 4.0)
   end
 end

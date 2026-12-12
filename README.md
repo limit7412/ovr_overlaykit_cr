@@ -48,6 +48,7 @@ OpenVR と libcairo は実行時に読むので、使う側の実行ファイル
 | `IconFrame` | タブのアイコンの枠。中の印はアプリが描く。 | どちらも |
 | `Outline` | 塗る形の輪郭（直線と曲線）。SVG の path 要素の d 属性を読める。`Canvas#fill_outline` で塗る。 | どちらも |
 | `Icon`、`FluentIcons` | 1 色で塗るアイコンと、Fluent UI System Icons から取り込んだもの。足すときは `scripts/import_fluent_icons.cr` を使う。 | どちらも |
+| `Fluent` | 既定とは別のデザインシステムを当てる見本。Fluent 2 の暗い配色に寄せたテーマ（`Fluent.theme`）と部品（`Fluent.widgets`）。 | どちらも |
 
 ## 使い方
 
@@ -126,6 +127,21 @@ hits << OvrOverlaykit::Hit.new(24.0, 96.0, 240.0, 42.0, "save")
 ```
 
 部品の形を変えるときは、`Widgets` を継いで、そのメソッドだけを書き換える。
+
+### 別のデザインシステムを当てる
+
+既定とは別のデザインシステムを当てるときは、`Widgets` を丸ごと取り替える。
+見本として、Fluent 2 の暗い配色に寄せた `Fluent` を同梱している。既定の見た目は変わらない。
+
+```crystal
+widgets = OvrOverlaykit::Fluent.widgets
+canvas.clear(widgets.theme.roles.background)
+widgets.button(canvas, 24.0, 96.0, 240.0, 42.0, "保存", primary: true)
+page = OvrOverlaykit::SettingsPage.new(widgets) # 画面が描く字と線も、部品のテーマに揃う
+```
+
+自分のデザインシステムは、値（色、角の丸み、縁の太さ、余白）を入れた `Theme` と、形の違う部品だけを書き換えた `Widgets` の子クラスで作る。
+手順は[使い方の案内](https://limit7412.github.io/ovr_overlaykit_cr/guide.html#design)にある。
 
 ## 動かすのに要るもの
 

@@ -40,6 +40,40 @@ describe OvrOverlaykit::Theme do
     theme.violations.select(&.includes?("roles.muted")).size.should eq 3
   end
 
+  it "強調して塗る部品の色は、指定しなければ強調の色と背景の色になる" do
+    roles = OvrOverlaykit::Theme.default.roles
+    roles.accent_ground.should be_nil
+    roles.accent_text.should be_nil
+    roles.filled_accent.should eq roles.accent
+    roles.filled_accent_text.should eq roles.background
+  end
+
+  it "強調して塗る部品の色を、強調の色とは別に指定できる" do
+    ground = OvrOverlaykit::Color.hex(0x106ebe)
+    white = OvrOverlaykit::Color.hex(0xffffff)
+    roles = OvrOverlaykit::Theme::Roles.new(accent_ground: ground, accent_text: white)
+    roles.filled_accent.should eq ground
+    roles.filled_accent_text.should eq white
+    roles.accent.should eq OvrOverlaykit::Theme.default.roles.accent
+  end
+
+  it "強調して塗る部品の字と地の、明るさの差が足りない組を見つける" do
+    theme = OvrOverlaykit::Theme.default.copy_with(
+      roles: OvrOverlaykit::Theme::Roles.new(accent_text: OvrOverlaykit::Color.hex(0xffffff)))
+    found = theme.violations
+    found.size.should eq 1
+    found[0].should contain "roles.filled_accent_text"
+  end
+
+  it "部品の余白の既定は、部品が持っていた値である" do
+    parts = OvrOverlaykit::Theme.default.components
+    {parts.label_pad, parts.arrow_pad, parts.text_box_border, parts.text_box_pad}.should eq({8.0, 4.0, 1.0, 10.0})
+    parts.label_pad.should eq OvrOverlaykit::Widgets::LABEL_PAD
+    parts.arrow_pad.should eq OvrOverlaykit::Widgets::ARROW_PAD
+    parts.text_box_border.should eq OvrOverlaykit::Widgets::TEXT_BOX_BORDER
+    parts.text_box_pad.should eq OvrOverlaykit::Widgets::TEXT_BOX_PAD
+  end
+
   it "明るさの比は、白と黒で 21、同じ色で 1 になる" do
     white = OvrOverlaykit::Color.hex(0xffffff)
     black = OvrOverlaykit::Color.hex(0x000000)

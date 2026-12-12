@@ -8,7 +8,7 @@
 # 使い方:
 #   crystal run scripts/preview.cr -- [出力先のディレクトリ]
 #
-# 出力先を省くと tmp/preview に書く。theme.png、widgets.png、layout.png、layout-small.png、settings.png、settings-document.png、settings-column.png、icons.png、icon.png、icon-test.png ができる。
+# 出力先を省くと tmp/preview に書く。theme.png、widgets.png、widgets-fluent.png、settings-fluent.png、settings-document-fluent.png、settings-column-fluent.png、layout.png、layout-small.png、settings.png、settings-document.png、settings-column.png、icons.png、icon.png、icon-test.png ができる。
 # 環境変数 PREVIEW_FONT に書体の名前を入れると、その書体で描く。
 require "file_utils"
 require "../src/ovr_overlaykit_cr"
@@ -83,65 +83,84 @@ end
 
 abort "theme.png を書けなかった" unless canvas.write_png(File.join(output, "theme.png"))
 
-# 部品。左に名前、右に、状態を変えた見本を並べる。
-widgets = OvrOverlaykit::Widgets.new(theme)
-canvas = preview_canvas(WIDTH, HEIGHT)
-ENV["PREVIEW_FONT"]?.try { |font| canvas.font_family = font }
-canvas.clear(roles.background)
-canvas.text(parts.margin, 44.0, "部品", type.title, roles.text, bold: true)
-widgets.panel(canvas, parts.margin, 84.0, panel_w, HEIGHT - 84.0 - parts.margin)
+# 見た目の組。既定の見た目と、別のデザインシステムを当てた見本（Fluent）を、同じ並びで描く。
+# 既定のほうは名前に何も付けず、見本のほうは名前の末尾に -fluent を付ける。
+default_widgets = OvrOverlaykit::Widgets.new(theme)
+designs = {"" => default_widgets, "-fluent" => OvrOverlaykit::Fluent.widgets}
 
-height = parts.control_height
-name_x = parts.margin + 18.0
-sample_x = parts.margin + 200.0
-row_y = ->(index : Int32) { 108.0 + index * 62.0 }
-names = %w[button danger_button toggle stepper tab text_box status_dot tone]
-names.each_with_index do |name, index|
-  canvas.text(name_x, row_y.call(index) + height / 2, name, type.small, roles.muted)
+designs.each do |suffix, widgets|
+  theme = widgets.theme
+  roles = theme.roles
+  type = theme.type
+  parts = theme.components
+  # 部品。左に名前、右に、状態を変えた見本を並べる。
+
+  canvas = preview_canvas(WIDTH, HEIGHT)
+  ENV["PREVIEW_FONT"]?.try { |font| canvas.font_family = font }
+  canvas.clear(roles.background)
+  canvas.text(parts.margin, 44.0, "部品", type.title, roles.text, bold: true)
+  widgets.panel(canvas, parts.margin, 84.0, panel_w, HEIGHT - 84.0 - parts.margin)
+
+  height = parts.control_height
+  name_x = parts.margin + 18.0
+  sample_x = parts.margin + 200.0
+  row_y = ->(index : Int32) { 108.0 + index * 62.0 }
+  names = %w[button danger_button toggle stepper tab text_box status_dot tone]
+  names.each_with_index do |name, index|
+    canvas.text(name_x, row_y.call(index) + height / 2, name, type.small, roles.muted)
+  end
+
+  y = row_y.call(0)
+  widgets.button(canvas, sample_x, y, 170.0, height, "ボタン")
+  widgets.button(canvas, sample_x + 186.0, y, 170.0, height, "保存", primary: true)
+  widgets.button(canvas, sample_x + 372.0, y, 170.0, height, "押せない", enabled: false)
+  widgets.button(canvas, sample_x + 558.0, y, 170.0, height, "幅に収まらない長い文言のボタン")
+
+  y = row_y.call(1)
+  widgets.danger_button(canvas, sample_x, y, 170.0, height, "切断")
+  widgets.danger_button(canvas, sample_x + 186.0, y, 170.0, height, "もう一度押すと実行", armed: true)
+  widgets.danger_button(canvas, sample_x + 372.0, y, 170.0, height, "押せない", enabled: false)
+
+  y = row_y.call(2)
+  widgets.toggle(canvas, sample_x, y, 104.0, height, true, "入")
+  widgets.toggle(canvas, sample_x + 120.0, y, 104.0, height, false, "切")
+
+  y = row_y.call(3)
+  widgets.stepper(canvas, sample_x, y, height, "1500 ms", 56.0, 132.0)
+  widgets.stepper(canvas, sample_x + 280.0, y, height, "右のコントローラー", 56.0, 220.0, {"<", ">"})
+  widgets.arrow(canvas, sample_x + 628.0, y, 56.0, height, ">", enabled: false)
+
+  y = row_y.call(4)
+  %w[全般 長押し 省電力 更新].each_with_index do |label, index|
+    widgets.tab(canvas, sample_x + index * 146.0, y, 140.0, height, label, index == 1)
+  end
+
+  y = row_y.call(5)
+  widgets.text_box(canvas, sample_x, y, 300.0, height, "frame.local")
+  widgets.text_box(canvas, sample_x + 316.0, y, 300.0, height, "打てない欄", enabled: false)
+
+  y = row_y.call(6)
+  {OvrOverlaykit::Tone::Ok => "働いている", OvrOverlaykit::Tone::Warn => "注意", OvrOverlaykit::Tone::Ng => "止まっている", OvrOverlaykit::Tone::Muted => "未接続"}.each_with_index do |(tone, label), index|
+    x = sample_x + index * 186.0
+    widgets.status_dot(canvas, x + 6.0, y + height / 2, tone)
+    canvas.text(x + 22.0, y + height / 2, label, type.body, roles.text)
+  end
+
+  y = row_y.call(7)
+  OvrOverlaykit::Tone.values.each_with_index do |tone, index|
+    canvas.text(sample_x + index * 124.0, y + height / 2, tone.to_s, type.body, widgets.color(tone))
+  end
+
+  name = "widgets#{suffix}.png"
+  abort "#{name} を書けなかった" unless canvas.write_png(File.join(output, name))
 end
 
-y = row_y.call(0)
-widgets.button(canvas, sample_x, y, 170.0, height, "ボタン")
-widgets.button(canvas, sample_x + 186.0, y, 170.0, height, "保存", primary: true)
-widgets.button(canvas, sample_x + 372.0, y, 170.0, height, "押せない", enabled: false)
-widgets.button(canvas, sample_x + 558.0, y, 170.0, height, "幅に収まらない長い文言のボタン")
-
-y = row_y.call(1)
-widgets.danger_button(canvas, sample_x, y, 170.0, height, "切断")
-widgets.danger_button(canvas, sample_x + 186.0, y, 170.0, height, "もう一度押すと実行", armed: true)
-widgets.danger_button(canvas, sample_x + 372.0, y, 170.0, height, "押せない", enabled: false)
-
-y = row_y.call(2)
-widgets.toggle(canvas, sample_x, y, 104.0, height, true, "入")
-widgets.toggle(canvas, sample_x + 120.0, y, 104.0, height, false, "切")
-
-y = row_y.call(3)
-widgets.stepper(canvas, sample_x, y, height, "1500 ms", 56.0, 132.0)
-widgets.stepper(canvas, sample_x + 280.0, y, height, "右のコントローラー", 56.0, 220.0, {"<", ">"})
-widgets.arrow(canvas, sample_x + 628.0, y, 56.0, height, ">", enabled: false)
-
-y = row_y.call(4)
-%w[全般 長押し 省電力 更新].each_with_index do |label, index|
-  widgets.tab(canvas, sample_x + index * 146.0, y, 140.0, height, label, index == 1)
-end
-
-y = row_y.call(5)
-widgets.text_box(canvas, sample_x, y, 300.0, height, "frame.local")
-widgets.text_box(canvas, sample_x + 316.0, y, 300.0, height, "打てない欄", enabled: false)
-
-y = row_y.call(6)
-{OvrOverlaykit::Tone::Ok => "働いている", OvrOverlaykit::Tone::Warn => "注意", OvrOverlaykit::Tone::Ng => "止まっている", OvrOverlaykit::Tone::Muted => "未接続"}.each_with_index do |(tone, label), index|
-  x = sample_x + index * 186.0
-  widgets.status_dot(canvas, x + 6.0, y + height / 2, tone)
-  canvas.text(x + 22.0, y + height / 2, label, type.body, roles.text)
-end
-
-y = row_y.call(7)
-OvrOverlaykit::Tone.values.each_with_index do |tone, index|
-  canvas.text(sample_x + index * 124.0, y + height / 2, tone.to_s, type.body, widgets.color(tone))
-end
-
-abort "widgets.png を書けなかった" unless canvas.write_png(File.join(output, "widgets.png"))
+# ここから先は、既定の見た目で描く。
+widgets = default_widgets
+theme = widgets.theme
+roles = theme.roles
+type = theme.type
+parts = theme.components
 
 # 配置。同じ並びを、大きさの違う 2 つの画面に当てる。設定の行を並べ、最後の行は枠で切り落とす。
 {"layout.png" => {WIDTH, HEIGHT}, "layout-small.png" => {720, 420}}.each do |name, (width, height)|
@@ -186,68 +205,82 @@ abort "widgets.png を書けなかった" unless canvas.write_png(File.join(outp
   abort "#{name} を書けなかった" unless canvas.write_png(File.join(output, name))
 end
 
-# 設定のページ。行の種類をひととおり並べた枚と、中で送れる欄を途中まで送った枚を描く。
-page = OvrOverlaykit::SettingsPage.new(widgets, theme, toggle_label: ->(on : Bool) { on ? "入" : "切" })
-general = [
-  OvrOverlaykit::Setting.new("", "通知", OvrOverlaykit::SettingKind::Heading),
-  OvrOverlaykit::Setting.new("relay", "通知を中継する", OvrOverlaykit::SettingKind::Toggle, on: true),
-  OvrOverlaykit::Setting.new("seconds", "表示する秒数", OvrOverlaykit::SettingKind::Stepper, value: "5", edit: "5"),
-  OvrOverlaykit::Setting.new("language", "言語", OvrOverlaykit::SettingKind::Choice, value: "日本語"),
-  OvrOverlaykit::Setting.new("title", "件名の書式", OvrOverlaykit::SettingKind::Text, value: "{app}: {title}", edit: "{app}: {title}"),
-  OvrOverlaykit::Setting.new("icon", "アイコンを上書きする", OvrOverlaykit::SettingKind::Optional, value: "bell", on: true, edit: "bell"),
-  OvrOverlaykit::Setting.new("", "説明の文は、押せない行として出る。長ければ折り返す。", OvrOverlaykit::SettingKind::Note),
-  OvrOverlaykit::Setting.new("test", "テスト通知を送る", OvrOverlaykit::SettingKind::Button, on: true),
-  OvrOverlaykit::Setting.new("more", "枚に入り切らない行は次の枚へ送る", OvrOverlaykit::SettingKind::Toggle),
-]
-license = Array.new(48) { |index| "#{index + 1} 行目。中で送れる欄は、枚の残りの高さを使い、行の単位で送る。" }.join("\n")
-tabs = [
-  OvrOverlaykit::SettingsTab.new("general", "全般", general),
-  OvrOverlaykit::SettingsTab.new("about", "このアプリについて", [
-    OvrOverlaykit::Setting.new("", "権利表記", OvrOverlaykit::SettingKind::Heading),
-    OvrOverlaykit::Setting.new("", license, OvrOverlaykit::SettingKind::Document),
-  ]),
-]
-bar = OvrOverlaykit::SettingsBar.new("保存していない変更がある", true, [
-  OvrOverlaykit::Setting.new("save", "保存", OvrOverlaykit::SettingKind::Button, value: "primary", on: true),
-])
-{"settings.png" => {"general", 0}, "settings-document.png" => {"about", 12}}.each do |name, (tab, inner)|
-  canvas = preview_canvas(WIDTH, HEIGHT)
-  ENV["PREVIEW_FONT"]?.try { |font| canvas.font_family = font }
-  canvas.clear(roles.background)
-  canvas.text(parts.margin, 44.0, "設定", type.title, roles.text, bold: true)
-  page.render(canvas, [] of OvrOverlaykit::Hit, tabs, bar, tab: tab, inner: inner)
-  abort "#{name} を書けなかった" unless canvas.write_png(File.join(output, name))
-end
-
-# 片側の列に置く設定。左の列と、行の下の枠はアプリが描くものなので、見本では枠だけを置く。
-column = OvrOverlaykit::SettingsColumn.new(widgets, theme, toggle_label: ->(on : Bool) { on ? "入" : "切" })
-column_tabs = [
-  OvrOverlaykit::SettingsTab.new("general", "全般", [
+designs.each do |suffix, widgets|
+  theme = widgets.theme
+  roles = theme.roles
+  type = theme.type
+  parts = theme.components
+  # 設定のページ。行の種類をひととおり並べた枚と、中で送れる欄を途中まで送った枚を描く。
+  page = OvrOverlaykit::SettingsPage.new(widgets, theme, toggle_label: ->(on : Bool) { on ? "入" : "切" })
+  general = [
     OvrOverlaykit::Setting.new("", "通知", OvrOverlaykit::SettingKind::Heading),
     OvrOverlaykit::Setting.new("relay", "通知を中継する", OvrOverlaykit::SettingKind::Toggle, on: true),
-    OvrOverlaykit::Setting.new("seconds", "表示する秒数", OvrOverlaykit::SettingKind::Stepper, value: "5 秒"),
+    OvrOverlaykit::Setting.new("seconds", "表示する秒数", OvrOverlaykit::SettingKind::Stepper, value: "5", edit: "5"),
     OvrOverlaykit::Setting.new("language", "言語", OvrOverlaykit::SettingKind::Choice, value: "日本語"),
-    OvrOverlaykit::Setting.new("sound", "長い項目名は、右の部品に重ならない幅へ字を小さくして収める", OvrOverlaykit::SettingKind::Toggle),
-  ]),
-  OvrOverlaykit::SettingsTab.new("power", "省電力", [] of OvrOverlaykit::Setting),
-  OvrOverlaykit::SettingsTab.new("update", "更新", [] of OvrOverlaykit::Setting),
-]
-begin
-  canvas = preview_canvas(WIDTH, HEIGHT)
-  ENV["PREVIEW_FONT"]?.try { |font| canvas.font_family = font }
-  canvas.clear(roles.background)
-  canvas.text(parts.margin, 44.0, "片側の列に置く設定", type.title, roles.text, bold: true)
-  area = column.style.area
-  side = OvrOverlaykit::Rect.new(parts.margin, area.y, area.x - parts.margin * 2, area.h)
-  widgets.panel(canvas, *side.xywh)
-  canvas.text(side.x + 20.0, side.y + 30.0, "アプリが描く列", type.heading, roles.muted, bold: true)
-  bottom = column.render(canvas, [] of OvrOverlaykit::Hit, column_tabs, "general")
-  below = OvrOverlaykit::Rect.new(area.x, bottom + 12.0, area.w, area.bottom - bottom - 12.0)
-  widgets.panel(canvas, *below.xywh)
-  canvas.text(below.x + 20.0, below.y + 30.0, "行の下は、アプリが描く枠", type.heading, roles.muted, bold: true)
-  widgets.danger_button(canvas, below.x + 20.0, below.y + 60.0, below.w - 40.0, 52.0, "もう一度押すと終了する", armed: true, armed_size: type.body)
-  abort "settings-column.png を書けなかった" unless canvas.write_png(File.join(output, "settings-column.png"))
+    OvrOverlaykit::Setting.new("title", "件名の書式", OvrOverlaykit::SettingKind::Text, value: "{app}: {title}", edit: "{app}: {title}"),
+    OvrOverlaykit::Setting.new("icon", "アイコンを上書きする", OvrOverlaykit::SettingKind::Optional, value: "bell", on: true, edit: "bell"),
+    OvrOverlaykit::Setting.new("", "説明の文は、押せない行として出る。長ければ折り返す。", OvrOverlaykit::SettingKind::Note),
+    OvrOverlaykit::Setting.new("test", "テスト通知を送る", OvrOverlaykit::SettingKind::Button, on: true),
+    OvrOverlaykit::Setting.new("more", "枚に入り切らない行は次の枚へ送る", OvrOverlaykit::SettingKind::Toggle),
+  ]
+  license = Array.new(48) { |index| "#{index + 1} 行目。中で送れる欄は、枚の残りの高さを使い、行の単位で送る。" }.join("\n")
+  tabs = [
+    OvrOverlaykit::SettingsTab.new("general", "全般", general),
+    OvrOverlaykit::SettingsTab.new("about", "このアプリについて", [
+      OvrOverlaykit::Setting.new("", "権利表記", OvrOverlaykit::SettingKind::Heading),
+      OvrOverlaykit::Setting.new("", license, OvrOverlaykit::SettingKind::Document),
+    ]),
+  ]
+  bar = OvrOverlaykit::SettingsBar.new("保存していない変更がある", true, [
+    OvrOverlaykit::Setting.new("save", "保存", OvrOverlaykit::SettingKind::Button, value: "primary", on: true),
+  ])
+  {"settings#{suffix}.png" => {"general", 0}, "settings-document#{suffix}.png" => {"about", 12}}.each do |name, (tab, inner)|
+    canvas = preview_canvas(WIDTH, HEIGHT)
+    ENV["PREVIEW_FONT"]?.try { |font| canvas.font_family = font }
+    canvas.clear(roles.background)
+    canvas.text(parts.margin, 44.0, "設定", type.title, roles.text, bold: true)
+    page.render(canvas, [] of OvrOverlaykit::Hit, tabs, bar, tab: tab, inner: inner)
+    abort "#{name} を書けなかった" unless canvas.write_png(File.join(output, name))
+  end
+
+  # 片側の列に置く設定。左の列と、行の下の枠はアプリが描くものなので、見本では枠だけを置く。
+  column = OvrOverlaykit::SettingsColumn.new(widgets, theme, toggle_label: ->(on : Bool) { on ? "入" : "切" })
+  column_tabs = [
+    OvrOverlaykit::SettingsTab.new("general", "全般", [
+      OvrOverlaykit::Setting.new("", "通知", OvrOverlaykit::SettingKind::Heading),
+      OvrOverlaykit::Setting.new("relay", "通知を中継する", OvrOverlaykit::SettingKind::Toggle, on: true),
+      OvrOverlaykit::Setting.new("seconds", "表示する秒数", OvrOverlaykit::SettingKind::Stepper, value: "5 秒"),
+      OvrOverlaykit::Setting.new("language", "言語", OvrOverlaykit::SettingKind::Choice, value: "日本語"),
+      OvrOverlaykit::Setting.new("sound", "長い項目名は、右の部品に重ならない幅へ字を小さくして収める", OvrOverlaykit::SettingKind::Toggle),
+    ]),
+    OvrOverlaykit::SettingsTab.new("power", "省電力", [] of OvrOverlaykit::Setting),
+    OvrOverlaykit::SettingsTab.new("update", "更新", [] of OvrOverlaykit::Setting),
+  ]
+  begin
+    canvas = preview_canvas(WIDTH, HEIGHT)
+    ENV["PREVIEW_FONT"]?.try { |font| canvas.font_family = font }
+    canvas.clear(roles.background)
+    canvas.text(parts.margin, 44.0, "片側の列に置く設定", type.title, roles.text, bold: true)
+    area = column.style.area
+    side = OvrOverlaykit::Rect.new(parts.margin, area.y, area.x - parts.margin * 2, area.h)
+    widgets.panel(canvas, *side.xywh)
+    canvas.text(side.x + 20.0, side.y + 30.0, "アプリが描く列", type.heading, roles.muted, bold: true)
+    bottom = column.render(canvas, [] of OvrOverlaykit::Hit, column_tabs, "general")
+    below = OvrOverlaykit::Rect.new(area.x, bottom + 12.0, area.w, area.bottom - bottom - 12.0)
+    widgets.panel(canvas, *below.xywh)
+    canvas.text(below.x + 20.0, below.y + 30.0, "行の下は、アプリが描く枠", type.heading, roles.muted, bold: true)
+    widgets.danger_button(canvas, below.x + 20.0, below.y + 60.0, below.w - 40.0, 52.0, "もう一度押すと終了する", armed: true, armed_size: type.body)
+    name = "settings-column#{suffix}.png"
+    abort "#{name} を書けなかった" unless canvas.write_png(File.join(output, name))
+  end
 end
+
+# ここから先も、既定の見た目で描く。
+widgets = default_widgets
+theme = widgets.theme
+roles = theme.roles
+type = theme.type
+parts = theme.components
 
 # 取り込んだアイコン。線と塗りを上下に並べ、下の段には大きさを変えたものと、部品に載せたものを置く。
 begin
