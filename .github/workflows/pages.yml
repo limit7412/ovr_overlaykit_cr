@@ -1,0 +1,65 @@
+# ランディングページ、使い方の案内、見本の画像、API の一覧を組み立てて、gh-pages ブランチへ置く。
+#
+# GitHub Pages は、リポジトリの設定で「gh-pages ブランチから公開する」にしておく。
+# master に入るたびに組み立て直すので、サイトは master の内容に追従する。
+#
+# 公開用のアクション（actions/deploy-pages など）を使わず git で push するのは、
+# uses: を増やさずに済ませるためである。要る権限は contents: write だけになる。
+# gh-pages は毎回 1 つのコミットで置き換える。画像を含むので、履歴を積むとリポジトリが太る。
+
+name: pages
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 続けて push されたときに、古い内容が後から置かれないようにする。
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: サイトを組み立てて公開する
+    # 手で実行したときに、master 以外の内容を公開しない。
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      # gh-pages ブランチへの push に必要
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: crystal-lang/install-crystal@v1.10.0
+        with:
+          crystal: 1.22.3
+
+      - name: libcairo と日本語の書体を入れる
+        # 見本の画像は CairoCanvas で描く。
+        run: sudo apt-get update && sudo apt-get install -y libcairo2 fonts-noto-cjk
+
+      - name: サイトを組み立てる
+        run: ./scripts/build_site.sh _site
+
+      - name: gh-pages ブランチへ置く
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SOURCE: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          cd _site
+          git init --quiet --initial-branch gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          git commit --quiet --message "サイトを組み立て直す（$SOURCE）"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" gh-pages

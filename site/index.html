@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ovr_overlaykit_cr: SteamVR のダッシュボードに Crystal で画面を出す</title>
+  <meta name="description" content="SteamVR のダッシュボードにタブを出すアプリのための、Crystal 向けの画面の部品集。CPU で描いた画素を IVROverlay へ渡す。">
+  <link rel="alternate" hreflang="en" href="en/">
+  <link rel="icon" href="images/icon.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./">ovr_overlaykit_cr</a>
+      <nav aria-label="サイト内">
+        <a href="./" aria-current="page">概要</a>
+        <a href="guide.html">使い方</a>
+        <a href="api/">API</a>
+        <a href="https://github.com/limit7412/ovr_overlaykit_cr">GitHub</a>
+        <a href="en/" lang="en" hreflang="en">English</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <h1>SteamVR のダッシュボードに、<br>Crystal で画面を出す</h1>
+      <p>ovr_overlaykit_cr は、SteamVR のダッシュボードにタブを出すアプリのための、Crystal 向けの画面の部品集である。</p>
+      <p>画面は CPU で描いた RGBA の画素を IVROverlay へ渡して出す。ブラウザエンジンも GUI ツールキットも使わない。</p>
+      <div class="actions">
+        <a class="button primary" href="guide.html">使い方を読む</a>
+        <a class="button" href="api/">API の一覧</a>
+        <a class="button" href="https://github.com/limit7412/ovr_overlaykit_cr">GitHub</a>
+      </div>
+      <img class="shot" src="images/settings.png" width="1024" height="640" alt="設定のページの見本。上にタブが並び、入と切、数値、候補の行が続き、下の帯に保存のボタンがある。">
+    </div>
+
+    <section>
+      <div class="wrap">
+        <h2>できること</h2>
+        <ul class="points">
+          <li><strong>動的な依存を増やさない</strong><span>OpenVR と libcairo は実行時に読む。使う側の実行ファイルにリンクするライブラリは増えない。</span></li>
+          <li><strong>Linux と Windows で同じ画面のコード</strong><span>描画先は libcairo と GDI+ の 2 つがある。画面のコードは、どちらにも共通の Canvas へ描く。</span></li>
+          <li><strong>レーザーで押す画面のための寸法</strong><span>字の最小の大きさ、押せる部品の最小の高さ、字と地の明るさの比に下限がある。テーマを変えたら、下回った点を調べられる。</span></li>
+          <li><strong>タブの寿命の管理</strong><span>SteamVR へのつなぎ直し、終了のときの片付け、Steam のバーに載らなかったタブの作り直しを受け持つ。</span></li>
+          <li><strong>設定画面の型</strong><span>全面を使う形と、画面の片側の列に置く形がある。行の宣言を渡すと、タブ、行、押せる場所が並ぶ。</span></li>
+          <li><strong>実機なしで確かめる手段</strong><span>描いた内容を記録する Canvas があり、画面のコードを spec で確かめられる。見本は PNG へ描き出せる。</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>見本</h2>
+        <p>どの画像も、このライブラリが libcairo で描いたものである。master が変わるたびに描き直している。</p>
+        <div class="gallery">
+          <figure>
+            <img class="shot" src="images/widgets.png" width="1024" height="640" loading="lazy" alt="部品の見本。ボタン、確認待ちのボタン、入と切、値を動かすボタン、タブ、文字の欄、状態の点、色分けした文字が並ぶ。">
+            <figcaption>部品。ボタン、入と切、値を動かすボタン、タブ、枠を <code>Widgets</code> が描く。</figcaption>
+          </figure>
+          <figure>
+            <img class="shot" src="images/settings-column.png" width="1024" height="640" loading="lazy" alt="片側の列に置く設定の見本。右の列にタブと設定の行があり、左の列と行の下はアプリが描く枠である。">
+            <figcaption>片側の列に置く設定。残りの場所は、アプリが自分の枠を描く。</figcaption>
+          </figure>
+          <figure>
+            <img class="shot" src="images/layout.png" width="1024" height="640" loading="lazy" alt="配置の見本。上の行にタブと保存のボタンが並び、その下に設定の行が同じ高さで並ぶ。">
+            <figcaption>配置。決まった大きさと、残りを分け合う大きさを並べて、四角を分ける。</figcaption>
+          </figure>
+          <figure>
+            <img class="shot" src="images/icons.png" width="1024" height="640" loading="lazy" alt="アイコンの見本。20 種類のアイコンが、線の形と塗りの形で並ぶ。">
+            <figcaption>アイコン。Fluent UI System Icons から 20 種類を取り込んである。</figcaption>
+          </figure>
+          <figure>
+            <img class="shot" src="images/theme.png" width="1024" height="640" loading="lazy" alt="既定のテーマの見本。色の役割と、字の大きさの段が並ぶ。">
+            <figcaption>既定のテーマ。色は役割の名前で持ち、差し替えられる。</figcaption>
+          </figure>
+          <figure>
+            <img class="shot" src="images/settings-document.png" width="1024" height="640" loading="lazy" alt="中で送れる欄の見本。長い文書が枠の中に収まり、右に送るボタンがある。">
+            <figcaption>中で送れる欄。送るボタン、掴んで送る操作、スティックに応じる。</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="wrap">
+        <h2>入れる</h2>
+        <p><code>shard.yml</code> に足して <code>shards install</code> を実行する。</p>
+<pre><code>dependencies:
+  ovr_overlaykit_cr:
+    github: limit7412/ovr_overlaykit_cr
+    version: ~&gt; 0.1.0</code></pre>
+        <p>Linux でタブを 1 つ出し、ボタンを押した回数を数えるコードは次のとおりである。</p>
+        <!-- snippet: examples/minimal.cr -->
+        <p>部品、配置、設定画面の使い方は<a href="guide.html">使い方の案内</a>に、型とメソッドは <a href="api/">API の一覧</a>にある。</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>動かすのに要るもの</h2>
+        <ul>
+          <li>Crystal 1.19 以上。CI は 1.22.3 で回している。</li>
+          <li>Linux: SteamVR（<code>libopenvr_api.so</code>）、libcairo、日本語を描くなら Noto Sans CJK。どれも Steam Frame の SteamOS に入っている。</li>
+          <li>Windows: SteamVR。GDI+ と Direct3D 11 は Windows が持っている。</li>
+        </ul>
+        <p class="note">版は 0.1 の系列で、型とメソッドの名前は断りなく変わる。互換を壊す変更では 2 桁目が上がるので、<code>~&gt; 0.1.0</code> と書いておけば、<code>shards update</code> で入るのは 0.1 の中の版だけになる。</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>使っているアプリ</h2>
+        <p>このライブラリは、次の 2 つのアプリのダッシュボードが別々に持っていた同じコードを、1 つにまとめるために作った。どちらも今はこのライブラリで画面を描いている。</p>
+        <ul>
+          <li><a href="https://github.com/limit7412/KxFrameControllerManager">KxFrameControllerManager</a></li>
+          <li><a href="https://github.com/limit7412/KxNotifyUtils">KxNotifyUtils</a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p><a href="https://github.com/limit7412/ovr_overlaykit_cr/blob/master/LICENSE">MIT License</a>。アイコンは Fluent UI System Icons（MIT License）から取り込んでいる。出どころは <a href="https://github.com/limit7412/ovr_overlaykit_cr/blob/master/THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES.md</a> にある。</p>
+    </div>
+  </footer>
+</body>
+</html>

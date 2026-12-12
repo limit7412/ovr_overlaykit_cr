@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guide: ovr_overlaykit_cr</title>
+  <meta name="description" content="How to use ovr_overlaykit_cr: show a tab, draw, lay out, place widgets, build settings screens, change the theme, and write specs.">
+  <link rel="alternate" hreflang="ja" href="../guide.html">
+  <link rel="icon" href="../images/icon.png">
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./">ovr_overlaykit_cr</a>
+      <nav aria-label="Site">
+        <a href="./">Overview</a>
+        <a href="guide.html" aria-current="page">Guide</a>
+        <a href="../api/">API</a>
+        <a href="https://github.com/limit7412/ovr_overlaykit_cr">GitHub</a>
+        <a href="../guide.html" lang="ja" hreflang="ja">日本語</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="wrap doc">
+    <nav class="toc" aria-label="On this page">
+      <ol>
+        <li><a href="#install">Install</a></li>
+        <li><a href="#tab">Show a tab</a></li>
+        <li><a href="#setup">Try it without SteamVR</a></li>
+        <li><a href="#draw">Draw</a></li>
+        <li><a href="#layout">Lay out</a></li>
+        <li><a href="#widgets">Widgets and clickable regions</a></li>
+        <li><a href="#settings">Settings screens</a></li>
+        <li><a href="#confirm">Two-press confirmation and long press</a></li>
+        <li><a href="#icons">Icons</a></li>
+        <li><a href="#theme">Change the look</a></li>
+        <li><a href="#spec">Write specs</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <h1>Guide</h1>
+      <p>All code on this page is copied from the repository's <a href="https://github.com/limit7412/ovr_overlaykit_cr/tree/master/examples">examples</a> when the site is built. CI type-checks those files, so the code works with the version shown here. Comments and strings in the code are in Japanese, as is the <a href="../api/">API reference</a>.</p>
+
+      <section id="install">
+        <h2>Install</h2>
+        <p>Add it to <code>shard.yml</code> and run <code>shards install</code>. In an application, commit <code>shard.lock</code> to pin the version.</p>
+<pre><code>dependencies:
+  ovr_overlaykit_cr:
+    github: limit7412/ovr_overlaykit_cr
+    version: ~&gt; 0.1.0</code></pre>
+        <p>While the version is 0.x, breaking changes bump the second number. With <code>~&gt; 0.1.0</code>, <code>shards update</code> stays inside 0.1.</p>
+      </section>
+
+      <section id="tab">
+        <h2>Show a tab</h2>
+        <p>If you create one tab and use it until the program ends, the <a href="./#install">example on the overview page</a> is enough. A background application, however, may start before SteamVR, and SteamVR may be restarted while it runs. <a href="../api/OvrOverlaykit/DashboardTab.html"><code>DashboardTab</code></a> takes over reconnecting and recreating the tab each time.</p>
+        <p>Call <code>tick</code> once per iteration of your main loop. It returns the handle of the tab that is usable now, or nil while SteamVR is not running. Read input and hand over pixels only when a handle comes back.</p>
+        <!-- snippet: examples/dashboard_tab.cr -->
+
+        <h3>Applications that already initialize OpenVR</h3>
+        <p>A process can hold only one OpenVR connection. If your application initializes OpenVR itself, for controller input for example, use <a href="../api/OvrOverlaykit/SharedOpenVROverlay.html"><code>SharedOpenVROverlay</code></a> instead of <code>OpenVROverlay</code>. Give it a Proc that returns the IVROverlay FnTable from the owner of the connection.</p>
+
+        <h3>How often to hand over the screen</h3>
+        <p>Handing over raw pixels (<code>set_raw</code>) makes the tab disappear for a moment each time. Redraw only when the content has changed; that is what <code>dirty</code> tracks in the example above.</p>
+        <p>On Windows, pass a <a href="../api/OvrOverlaykit/D3D11Texture.html"><code>D3D11Texture</code></a> to <code>SharedOpenVROverlay</code>. It rewrites the same texture, so the tab does not disappear.</p>
+      </section>
+
+      <section id="setup">
+        <h2>Try it without SteamVR</h2>
+        <p>The code from here on runs without SteamVR or libcairo, because it draws to a <a href="../api/OvrOverlaykit/RecordingCanvas.html"><code>RecordingCanvas</code></a>, which only records what was drawn. Run all of it with <code>crystal run examples/guide.cr</code>.</p>
+        <p>In a real application, replace <code>canvas</code> with a <code>CairoCanvas</code> (Linux) or a <code>GdiplusCanvas</code> (Windows). Nothing below that line changes.</p>
+        <!-- snippet: examples/guide.cr#準備 -->
+      </section>
+
+      <section id="draw">
+        <h2>Draw</h2>
+        <p><a href="../api/OvrOverlaykit/Canvas.html"><code>Canvas</code></a> draws fills, strokes, lines, arcs and text. Coordinates are pixels from the top-left corner, and the y of a text call is the vertical center of the text. Take colors and type sizes from the <code>Theme</code> instead of writing them inline.</p>
+        <!-- snippet: examples/guide.cr#描く -->
+        <p><a href="../api/OvrOverlaykit/Text.html"><code>Text</code></a> fits a string into a width and wraps lines.</p>
+      </section>
+
+      <section id="layout">
+        <h2>Lay out</h2>
+        <p>Instead of adding up coordinates, split rectangles. <a href="../api/OvrOverlaykit/Rect.html"><code>Rect</code></a> can shrink its edges or cut a strip off the top, and <a href="../api/OvrOverlaykit/Layout.html"><code>Layout</code></a> splits a rectangle into rows, columns or a grid. Widths are given as a list of fixed sizes (<code>fixed</code>) and sizes that share what is left (<code>flex</code>).</p>
+        <!-- snippet: examples/guide.cr#配置 -->
+        <p><code>*left.xywh</code> expands a rectangle into the four arguments x, y, width and height, which every widget method takes.</p>
+        <img class="shot" src="../images/layout.png" width="1024" height="640" loading="lazy" alt="Layout sample: tabs and a save button in the top row, with settings rows of equal height below.">
+      </section>
+
+      <section id="widgets">
+        <h2>Widgets and clickable regions</h2>
+        <p><a href="../api/OvrOverlaykit/Widgets.html"><code>Widgets</code></a> draws controls and does nothing else; it does not check whether they were pressed. Record each clickable region as a <a href="../api/OvrOverlaykit/Hit.html"><code>Hit</code></a> while you draw. A <code>Hit</code> is a rectangle plus a string that names what to do when it is pressed.</p>
+        <!-- snippet: examples/guide.cr#部品と、押せる場所 -->
+        <p>After reading input, look up the <code>Hit</code> at the pressed position. When regions overlap, the one earlier in the list wins.</p>
+        <!-- snippet: examples/guide.cr#押された場所を読む -->
+        <p><a href="../api/OvrOverlaykit/Action.html"><code>Action</code></a> builds and parses strings of a fixed shape, such as "which item, in which direction". You are free to use your own spelling instead.</p>
+        <p>To change the shape of a control, subclass <code>Widgets</code> and override that method.</p>
+        <img class="shot" src="../images/widgets.png" width="1024" height="640" loading="lazy" alt="Widget samples: buttons, a confirm button, toggles, steppers, tabs, text boxes and status dots.">
+      </section>
+
+      <section id="settings">
+        <h2>Settings screens</h2>
+        <p>Group row declarations (<a href="../api/OvrOverlaykit/Setting.html"><code>Setting</code></a>) into tabs (<a href="../api/OvrOverlaykit/SettingsTab.html"><code>SettingsTab</code></a>) and the library lays out the tabs, the rows and their clickable regions. There are two shapes.</p>
+        <h3>In one column</h3>
+        <p><a href="../api/OvrOverlaykit/SettingsColumn.html"><code>SettingsColumn</code></a> puts tabs and rows in one column of the screen. <code>render</code> returns the bottom of the last row, so the application can draw its own panels below it and in the other column.</p>
+        <!-- snippet: examples/guide.cr#片側の列に置く設定 -->
+        <img class="shot" src="../images/settings-column.png" width="1024" height="640" loading="lazy" alt="Single-column settings sample.">
+        <h3>Full screen</h3>
+        <p><a href="../api/OvrOverlaykit/SettingsPage.html"><code>SettingsPage</code></a> uses the whole screen: tabs along the top, rows split into sheets when they do not fit, and buttons in a footer. Hold the values in a subclass of <a href="../api/OvrOverlaykit/SettingsForm.html"><code>SettingsForm</code></a>, which chooses between draft-then-save and save-on-every-press.</p>
+        <p><a href="../api/OvrOverlaykit/Scroller.html"><code>Scroller</code></a> scrolls a long document inside a panel.</p>
+        <img class="shot" src="../images/settings.png" width="1024" height="640" loading="lazy" alt="Full-screen settings page sample.">
+      </section>
+
+      <section id="confirm">
+        <h2>Two-press confirmation and long press</h2>
+        <p>A laser pointer easily presses something it was not aimed at. Put a guard in front of actions that cannot be undone, such as quitting or disconnecting.</p>
+        <h3>Two-press confirmation</h3>
+        <p><a href="../api/OvrOverlaykit/Confirm.html"><code>Confirm</code></a> returns true only when the same target is pressed twice within a timeout. After the first press <code>armed?</code> is true, so you can switch the button to its waiting look.</p>
+        <!-- snippet: examples/guide.cr#2 回押しの確認 -->
+        <h3>Long press</h3>
+        <p><a href="../api/OvrOverlaykit/LongPress.html"><code>LongPress</code></a> returns its target once the pointer has stayed down long enough. It cancels when the laser moves far or leaves the tab. <code>progress</code> reports how far along the press is, for feedback while holding.</p>
+        <!-- snippet: examples/guide.cr#長押し -->
+        <p>Feed it the pointer events from <code>pointer</code> on the input (Press, Move, Release, Leave) through <code>press</code>, <code>move</code>, <code>release</code> and <code>leave</code>.</p>
+      </section>
+
+      <section id="icons">
+        <h2>Icons</h2>
+        <p>An <a href="../api/OvrOverlaykit/Icon.html"><code>Icon</code></a> is a shape filled with one color. <a href="../api/OvrOverlaykit/FluentIcons.html"><code>FluentIcons</code></a> holds twenty icons imported from Fluent UI System Icons, each in a REGULAR and a FILLED style. You can also build your own from the <code>d</code> attribute of an SVG path.</p>
+        <!-- snippet: examples/guide.cr#アイコン -->
+        <img class="shot" src="../images/icons.png" width="1024" height="640" loading="lazy" alt="The imported icons with their names, in regular and filled styles.">
+      </section>
+
+      <section id="theme">
+        <h2>Change the look</h2>
+        <p><a href="../api/OvrOverlaykit/Theme.html"><code>Theme</code></a> holds colors and dimensions in three tiers: base values, roles and components. To change colors, replace the colors assigned to roles.</p>
+        <!-- snippet: examples/guide.cr#見た目を変える -->
+        <p>A dashboard is pressed with a laser and floats a few meters away. Minimum text size, minimum control height and the contrast between text and background have lower bounds, and <code>violations</code> lists what falls below them. Asserting that it is empty in your own specs keeps a theme change from shipping an unreadable screen.</p>
+        <img class="shot" src="../images/theme.png" width="1024" height="640" loading="lazy" alt="Default theme sample: color roles and the type scale.">
+      </section>
+
+      <section id="spec">
+        <h2>Write specs</h2>
+        <p>Screen code depends only on the abstract <code>Canvas</code> and <code>OverlayRepository</code>, so specs can replace both. <code>RecordingCanvas</code> keeps the drawing calls in <code>calls</code> and the drawn strings in <code>texts</code>. Clickable regions are a plain array of <code>Hit</code>, so they can be inspected directly.</p>
+        <!-- snippet: examples/guide.cr#spec で確かめる -->
+        <p>For the look itself, render to PNG as <code>scripts/preview.cr</code> does and check it by eye. The images on this site come from that script.</p>
+      </section>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p><a href="https://github.com/limit7412/ovr_overlaykit_cr/blob/master/LICENSE">MIT License</a>. Icons are imported from Fluent UI System Icons (MIT License); see <a href="https://github.com/limit7412/ovr_overlaykit_cr/blob/master/THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES.md</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

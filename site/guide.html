@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>使い方: ovr_overlaykit_cr</title>
+  <meta name="description" content="ovr_overlaykit_cr の使い方。タブを出す、描く、配置する、部品を置く、設定画面を作る、見た目を変える、spec で確かめる。">
+  <link rel="alternate" hreflang="en" href="en/guide.html">
+  <link rel="icon" href="images/icon.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./">ovr_overlaykit_cr</a>
+      <nav aria-label="サイト内">
+        <a href="./">概要</a>
+        <a href="guide.html" aria-current="page">使い方</a>
+        <a href="api/">API</a>
+        <a href="https://github.com/limit7412/ovr_overlaykit_cr">GitHub</a>
+        <a href="en/guide.html" lang="en" hreflang="en">English</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="wrap doc">
+    <nav class="toc" aria-label="このページの中">
+      <ol>
+        <li><a href="#install">入れる</a></li>
+        <li><a href="#tab">タブを出す</a></li>
+        <li><a href="#setup">SteamVR なしで試す</a></li>
+        <li><a href="#draw">描く</a></li>
+        <li><a href="#layout">配置する</a></li>
+        <li><a href="#widgets">部品と、押せる場所</a></li>
+        <li><a href="#settings">設定画面</a></li>
+        <li><a href="#confirm">2 回押しの確認と長押し</a></li>
+        <li><a href="#icons">アイコン</a></li>
+        <li><a href="#theme">見た目を変える</a></li>
+        <li><a href="#spec">spec で確かめる</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <h1>使い方</h1>
+      <p>このページのコードは、サイトを組み立てるときに、リポジトリの <a href="https://github.com/limit7412/ovr_overlaykit_cr/tree/master/examples">examples</a> から写している。CI が型検査しているので、載っている版のライブラリで動く。</p>
+
+      <section id="install">
+        <h2>入れる</h2>
+        <p><code>shard.yml</code> に足して <code>shards install</code> を実行する。アプリなら <code>shard.lock</code> をリポジトリに入れて、版を固定する。</p>
+<pre><code>dependencies:
+  ovr_overlaykit_cr:
+    github: limit7412/ovr_overlaykit_cr
+    version: ~&gt; 0.1.0</code></pre>
+        <p>0.x の間は、互換を壊す変更で 2 桁目が上がる。<code>~&gt; 0.1.0</code> と書いておけば、<code>shards update</code> で入るのは 0.1 の中の版だけになる。</p>
+      </section>
+
+      <section id="tab">
+        <h2>タブを出す</h2>
+        <p>タブを 1 回作って終わりまで使うだけなら、<a href="./#install">概要のページの例</a>で足りる。しかし常駐するアプリは、SteamVR より先に起動されることも、動いている間に SteamVR を再起動されることもある。そのたびにつなぎ直してタブを作り直す仕事は、<a href="api/OvrOverlaykit/DashboardTab.html"><code>DashboardTab</code></a> に任せられる。</p>
+        <p>主ループから <code>tick</code> を 1 拍ごとに呼ぶ。<code>tick</code> は、いま使えるタブのハンドルを返す。SteamVR が動いていない間は nil を返すので、ハンドルが返った拍だけ入力を読み、画面を渡す。</p>
+        <!-- snippet: examples/dashboard_tab.cr -->
+
+        <h3>OpenVR をすでに初期化しているアプリ</h3>
+        <p>OpenVR の初期化は、プロセスに 1 つしか持てない。ボタン入力などのためにアプリが OpenVR を初期化しているなら、<code>OpenVROverlay</code> の代わりに <a href="api/OvrOverlaykit/SharedOpenVROverlay.html"><code>SharedOpenVROverlay</code></a> を使う。接続の持ち主から、IVROverlay の FnTable を返す Proc を渡す。</p>
+
+        <h3>画面を渡す頻度</h3>
+        <p>画素をそのまま渡す方法（<code>set_raw</code>）は、渡すたびにタブが一瞬消える。そのため、描き直すのは内容が変わったときだけにする。上の例の <code>dirty</code> がその印である。</p>
+        <p>Windows では <a href="api/OvrOverlaykit/D3D11Texture.html"><code>D3D11Texture</code></a> を <code>SharedOpenVROverlay</code> へ渡すと、同じテクスチャを書き換えて渡すので、タブは消えない。</p>
+      </section>
+
+      <section id="setup">
+        <h2>SteamVR なしで試す</h2>
+        <p>ここから先のコードは、SteamVR も libcairo も無い環境で動く。描画先に、描いた内容を記録するだけの <a href="api/OvrOverlaykit/RecordingCanvas.html"><code>RecordingCanvas</code></a> を使っているためである。<code>crystal run examples/guide.cr</code> で、まとめて動かせる。</p>
+        <p>実際のアプリでは、<code>canvas</code> を <code>CairoCanvas</code>（Linux）か <code>GdiplusCanvas</code>（Windows）に替える。それより下のコードは変わらない。</p>
+        <!-- snippet: examples/guide.cr#準備 -->
+      </section>
+
+      <section id="draw">
+        <h2>描く</h2>
+        <p><a href="api/OvrOverlaykit/Canvas.html"><code>Canvas</code></a> は、塗り、枠、線、円弧、文字を描く。座標は画面の左上を原点にした画素で、文字の y は、文字の縦の中心を指す。色と字の大きさは、直に書かずに <code>Theme</code> から取る。</p>
+        <!-- snippet: examples/guide.cr#描く -->
+        <p>文字列を幅へ収める処理と折り返しは <a href="api/OvrOverlaykit/Text.html"><code>Text</code></a> にある。</p>
+      </section>
+
+      <section id="layout">
+        <h2>配置する</h2>
+        <p>座標を足し算で求める代わりに、四角を分けて場所を決める。<a href="api/OvrOverlaykit/Rect.html"><code>Rect</code></a> は縁を削る、上から切り取るといった操作を持ち、<a href="api/OvrOverlaykit/Layout.html"><code>Layout</code></a> は四角を行、列、格子に分ける。幅には、決まった大きさ（<code>fixed</code>）と、残りを分け合う大きさ（<code>flex</code>）を並べて渡す。</p>
+        <!-- snippet: examples/guide.cr#配置 -->
+        <p><code>*left.xywh</code> は、四角を x、y、幅、高さの 4 つの引数へ展開する。部品の描き方はどれもこの 4 つを受け取る。</p>
+        <img class="shot" src="images/layout.png" width="1024" height="640" loading="lazy" alt="配置の見本。上の行にタブと保存のボタンが並び、その下に設定の行が同じ高さで並ぶ。">
+      </section>
+
+      <section id="widgets">
+        <h2>部品と、押せる場所</h2>
+        <p>部品は <a href="api/OvrOverlaykit/Widgets.html"><code>Widgets</code></a> が描く。描くだけで、押されたかどうかは調べない。押せる場所は、描くのと同時に <a href="api/OvrOverlaykit/Hit.html"><code>Hit</code></a> として覚えておく。<code>Hit</code> は四角と、押されたときに行うことを表す文字列の組である。</p>
+        <!-- snippet: examples/guide.cr#部品と、押せる場所 -->
+        <p>入力を読んだら、押された位置から <code>Hit</code> を探す。重なっているときは、先に並べたほうを押したことになる。</p>
+        <!-- snippet: examples/guide.cr#押された場所を読む -->
+        <p><a href="api/OvrOverlaykit/Action.html"><code>Action</code></a> は、「どの項目を、どちらへ動かすか」のような決まった形の綴りを作り、読み戻す。綴りをアプリが自分で決めてもかまわない。</p>
+        <p>部品の形を変えるときは、<code>Widgets</code> を継いで、そのメソッドだけを書き換える。</p>
+        <img class="shot" src="images/widgets.png" width="1024" height="640" loading="lazy" alt="部品の見本。ボタン、確認待ちのボタン、入と切、値を動かすボタン、タブ、文字の欄、状態の点が並ぶ。">
+      </section>
+
+      <section id="settings">
+        <h2>設定画面</h2>
+        <p>設定画面は、行の宣言（<a href="api/OvrOverlaykit/Setting.html"><code>Setting</code></a>）をタブ（<a href="api/OvrOverlaykit/SettingsTab.html"><code>SettingsTab</code></a>）にまとめて渡すと、タブ、行、押せる場所が並ぶ。形は 2 つある。</p>
+        <h3>片側の列に置く形</h3>
+        <p><a href="api/OvrOverlaykit/SettingsColumn.html"><code>SettingsColumn</code></a> は、画面の片側の列にタブと行を並べる。<code>render</code> は最後の行の下端を返すので、その下と隣の列には、アプリが自分の枠を描ける。</p>
+        <!-- snippet: examples/guide.cr#片側の列に置く設定 -->
+        <img class="shot" src="images/settings-column.png" width="1024" height="640" loading="lazy" alt="片側の列に置く設定の見本。">
+        <h3>全面を使う形</h3>
+        <p><a href="api/OvrOverlaykit/SettingsPage.html"><code>SettingsPage</code></a> は、画面の全体にタブを並べ、入り切らない行を枚に分け、下の帯にボタンを置く。値の入れ物には <a href="api/OvrOverlaykit/SettingsForm.html"><code>SettingsForm</code></a> を継いだクラスを使う。下書きにして保存する流れと、押すたびに保存する流れを選べる。</p>
+        <p>長い文書を枠の中で送る欄は <a href="api/OvrOverlaykit/Scroller.html"><code>Scroller</code></a> が受け持つ。</p>
+        <img class="shot" src="images/settings.png" width="1024" height="640" loading="lazy" alt="全面を使う設定のページの見本。">
+      </section>
+
+      <section id="confirm">
+        <h2>2 回押しの確認と長押し</h2>
+        <p>レーザーは、狙っていない場所を押しやすい。終了や切断のように取り消せない操作には、押し間違いを防ぐ手段を挟む。</p>
+        <h3>2 回押しの確認</h3>
+        <p><a href="api/OvrOverlaykit/Confirm.html"><code>Confirm</code></a> は、同じ場所を期限のうちに 2 回押したときだけ真を返す。1 回目の後は <code>armed?</code> が真になるので、ボタンの見た目を確認待ちに替える。</p>
+        <!-- snippet: examples/guide.cr#2 回押しの確認 -->
+        <h3>長押し</h3>
+        <p><a href="api/OvrOverlaykit/LongPress.html"><code>LongPress</code></a> は、押したまま時間が過ぎたら対象を返す。レーザーが大きく動くか、タブの外へ出たら取り消す。<code>progress</code> で進み具合を取れるので、押している間の表示に使える。</p>
+        <!-- snippet: examples/guide.cr#長押し -->
+        <p>入力の <code>pointer</code> が返すレーザーの動き（Press、Move、Release、Leave）を、それぞれ <code>press</code>、<code>move</code>、<code>release</code>、<code>leave</code> へ渡す。</p>
+      </section>
+
+      <section id="icons">
+        <h2>アイコン</h2>
+        <p><a href="api/OvrOverlaykit/Icon.html"><code>Icon</code></a> は 1 色で塗る形である。<a href="api/OvrOverlaykit/FluentIcons.html"><code>FluentIcons</code></a> には、Fluent UI System Icons から取り込んだ 20 種類が、線の形（REGULAR）と塗りの形（FILLED）で入っている。SVG の path 要素の d 属性があれば、自分のアイコンも作れる。</p>
+        <!-- snippet: examples/guide.cr#アイコン -->
+        <img class="shot" src="images/icons.png" width="1024" height="640" loading="lazy" alt="取り込んであるアイコンの一覧。名前と、線の形、塗りの形が並ぶ。">
+      </section>
+
+      <section id="theme">
+        <h2>見た目を変える</h2>
+        <p>色と寸法は <a href="api/OvrOverlaykit/Theme.html"><code>Theme</code></a> が持つ。基本の値、役割、部品の 3 段に分かれていて、色を変えるときは役割へ割り当てる色を差し替える。</p>
+        <!-- snippet: examples/guide.cr#見た目を変える -->
+        <p>ダッシュボードはレーザーで押し、画面は数メートル先に浮かぶ。字の最小の大きさ、押せる部品の最小の高さ、字と地の明るさの比には下限を置いてあり、<code>violations</code> が下回った点を返す。アプリの spec で空であることを確かめておくと、テーマを変えたときに読めない画面を出さずに済む。</p>
+        <img class="shot" src="images/theme.png" width="1024" height="640" loading="lazy" alt="既定のテーマの見本。色の役割と字の大きさが並ぶ。">
+      </section>
+
+      <section id="spec">
+        <h2>spec で確かめる</h2>
+        <p>画面のコードは <code>Canvas</code> と <code>OverlayRepository</code> の抽象だけを使うので、spec では両方を差し替えられる。<code>RecordingCanvas</code> は描いた呼び出しを <code>calls</code> に、描いた文字列を <code>texts</code> に残す。押せる場所は <code>Hit</code> の配列なので、そのまま調べられる。</p>
+        <!-- snippet: examples/guide.cr#spec で確かめる -->
+        <p>見た目そのものは、<code>scripts/preview.cr</code> のように PNG へ描き出して目で確かめる。このサイトの画像も、同じスクリプトが描いている。</p>
+      </section>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p><a href="https://github.com/limit7412/ovr_overlaykit_cr/blob/master/LICENSE">MIT License</a>。アイコンは Fluent UI System Icons（MIT License）から取り込んでいる。出どころは <a href="https://github.com/limit7412/ovr_overlaykit_cr/blob/master/THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES.md</a> にある。</p>
+    </div>
+  </footer>
+</body>
+</html>

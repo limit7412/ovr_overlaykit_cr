@@ -1,6 +1,6 @@
 # ovr_overlaykit_cr
 
-[日本語](README.md)
+[日本語](README.md) ・ [Website](https://limit7412.github.io/ovr_overlaykit_cr/en/)
 
 A small UI kit for Crystal applications that show a tab in the SteamVR dashboard.
 
@@ -16,7 +16,8 @@ It was created to hold the code that
 Early. The version is in the 0.1 series, and type and method names may change without notice.
 
 The lower layers (drawing surfaces, the connection to SteamVR, input, theme values), widgets, tab lifecycle management, and layout are in place.
-A full-screen settings page (tabs, paging, a footer with a save button) exists. A two-column settings layout is not here yet.
+Settings screens come in two shapes: a full-screen page (tabs, paging, a footer with a save button) and a form in one column of the screen.
+A guide, sample images, and the API reference are on the [website](https://limit7412.github.io/ovr_overlaykit_cr/en/).
 The overall plan is tracked in [KxNotifyUtils issue 131](https://github.com/limit7412/KxNotifyUtils/issues/131) (Japanese).
 
 ## What is included
@@ -62,7 +63,7 @@ dependencies:
 
 While the version is 0.x, breaking changes bump the second number.
 
-See [examples/minimal.cr](examples/minimal.cr) for a tab with one button on Linux, and [README.md](README.md) for a walkthrough.
+See [examples/minimal.cr](examples/minimal.cr) for a tab with one button on Linux, and the [guide](https://limit7412.github.io/ovr_overlaykit_cr/en/guide.html) for a walkthrough.
 
 If your application already initializes OpenVR (for controller input, for example), use `SharedOpenVROverlay` instead of `OpenVROverlay`.
 A process can hold only one OpenVR connection.
@@ -82,6 +83,8 @@ crystal run scripts/preview.cr -- tmp/preview
 ```
 
 Source comments and commit messages are written in Japanese.
+
+`./scripts/build_site.sh _site` builds the website: the pages under `site/`, the sample images, and the API reference from `crystal docs`. Code shown on the pages is copied from `examples/` at build time. A workflow rebuilds it on every push to master and puts the result on the `gh-pages` branch.
 
 The version lives in `shard.yml`. When a pull request that bumps it lands on master, a workflow creates the `v<version>` tag and release. Tags are never pushed by hand.
 

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ovr_overlaykit_cr: SteamVR dashboard screens in Crystal</title>
+  <meta name="description" content="A small UI kit for Crystal applications that show a tab in the SteamVR dashboard. Pixels are drawn on the CPU and handed to IVROverlay.">
+  <link rel="alternate" hreflang="ja" href="../">
+  <link rel="icon" href="../images/icon.png">
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./">ovr_overlaykit_cr</a>
+      <nav aria-label="Site">
+        <a href="./" aria-current="page">Overview</a>
+        <a href="guide.html">Guide</a>
+        <a href="../api/">API</a>
+        <a href="https://github.com/limit7412/ovr_overlaykit_cr">GitHub</a>
+        <a href="../" lang="ja" hreflang="ja">日本語</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <h1>SteamVR dashboard screens,<br>written in Crystal</h1>
+      <p>ovr_overlaykit_cr is a small UI kit for Crystal applications that show a tab in the SteamVR dashboard.</p>
+      <p>The screen is drawn on the CPU as RGBA pixels and handed to IVROverlay. No browser engine or GUI toolkit is involved.</p>
+      <div class="actions">
+        <a class="button primary" href="guide.html">Read the guide</a>
+        <a class="button" href="../api/">API reference</a>
+        <a class="button" href="https://github.com/limit7412/ovr_overlaykit_cr">GitHub</a>
+      </div>
+      <img class="shot" src="../images/settings.png" width="1024" height="640" alt="Sample settings page: tabs along the top, rows of toggles, numbers and choices, and a footer with a save button. Labels are in Japanese.">
+    </div>
+
+    <section>
+      <div class="wrap">
+        <h2>What it does</h2>
+        <ul class="points">
+          <li><strong>No new dynamic dependencies</strong><span>OpenVR and libcairo are loaded at run time. Your executable links against nothing extra.</span></li>
+          <li><strong>One screen code for Linux and Windows</strong><span>There are two drawing surfaces, libcairo and GDI+. Screen code draws to the Canvas they share.</span></li>
+          <li><strong>Sizes meant for a laser pointer</strong><span>Minimum text size, minimum control height and text contrast have lower bounds. After changing the theme you can list what falls below them.</span></li>
+          <li><strong>Tab lifecycle</strong><span>Reconnecting to SteamVR, cleaning up on quit, and recreating a tab that did not reach the Steam bar are handled for you.</span></li>
+          <li><strong>Settings screens</strong><span>A full-screen page and a single-column form. Pass row declarations and get tabs, rows and clickable regions.</span></li>
+          <li><strong>Testable without a headset</strong><span>A Canvas that records what was drawn lets you write specs for screen code. Samples can be rendered to PNG.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>Samples</h2>
+        <p>Every image here was drawn by the library through libcairo and is redrawn whenever master changes. The labels are in Japanese because the applications that use it are.</p>
+        <div class="gallery">
+          <figure>
+            <img class="shot" src="../images/widgets.png" width="1024" height="640" loading="lazy" alt="Widget samples: buttons, a confirm button, toggles, steppers, tabs, text boxes, status dots and toned text.">
+            <figcaption>Widgets. <code>Widgets</code> draws buttons, toggles, steppers, tabs and panels.</figcaption>
+          </figure>
+          <figure>
+            <img class="shot" src="../images/settings-column.png" width="1024" height="640" loading="lazy" alt="Single-column settings sample: tabs and settings rows in the right column, application panels on the left and below the rows.">
+            <figcaption>Settings in one column. The application draws its own panels in the rest of the screen.</figcaption>
+          </figure>
+          <figure>
+            <img class="shot" src="../images/layout.png" width="1024" height="640" loading="lazy" alt="Layout sample: tabs and a save button in the top row, with settings rows of equal height below.">
+            <figcaption>Layout. Split a rectangle from a list of fixed and flexible tracks.</figcaption>
+          </figure>
+          <figure>
+            <img class="shot" src="../images/icons.png" width="1024" height="640" loading="lazy" alt="Icon samples: twenty icons in regular and filled styles.">
+            <figcaption>Icons. Twenty icons imported from Fluent UI System Icons.</figcaption>
+          </figure>
+          <figure>
+            <img class="shot" src="../images/theme.png" width="1024" height="640" loading="lazy" alt="Default theme sample: color roles and the type scale.">
+            <figcaption>The default theme. Colors are held by role and can be replaced.</figcaption>
+          </figure>
+          <figure>
+            <img class="shot" src="../images/settings-document.png" width="1024" height="640" loading="lazy" alt="Scrollable document sample: a long text inside a panel with scroll buttons.">
+            <figcaption>A scrollable document. It responds to buttons, grab-and-drag and the thumbstick.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="wrap">
+        <h2>Install</h2>
+        <p>Add it to <code>shard.yml</code> and run <code>shards install</code>.</p>
+<pre><code>dependencies:
+  ovr_overlaykit_cr:
+    github: limit7412/ovr_overlaykit_cr
+    version: ~&gt; 0.1.0</code></pre>
+        <p>This shows one tab on Linux and counts how often its button is pressed. Source comments are written in Japanese.</p>
+        <!-- snippet: examples/minimal.cr -->
+        <p>The <a href="guide.html">guide</a> covers widgets, layout and settings screens. Types and methods are listed in the <a href="../api/">API reference</a>, which is in Japanese.</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>Requirements</h2>
+        <ul>
+          <li>Crystal 1.19 or later. CI runs on 1.22.3.</li>
+          <li>Linux: SteamVR (<code>libopenvr_api.so</code>), libcairo, and Noto Sans CJK for Japanese text. SteamOS on Steam Frame ships all of them.</li>
+          <li>Windows: SteamVR. GDI+ and Direct3D 11 are part of Windows.</li>
+        </ul>
+        <p class="note">The version is in the 0.1 series, and type and method names may change without notice. Breaking changes bump the second number, so <code>~&gt; 0.1.0</code> keeps <code>shards update</code> inside 0.1.</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>Used by</h2>
+        <p>The library was created to hold the code that the dashboards of these two applications each carried a copy of. Both now draw their screens with it.</p>
+        <ul>
+          <li><a href="https://github.com/limit7412/KxFrameControllerManager">KxFrameControllerManager</a></li>
+          <li><a href="https://github.com/limit7412/KxNotifyUtils">KxNotifyUtils</a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p><a href="https://github.com/limit7412/ovr_overlaykit_cr/blob/master/LICENSE">MIT License</a>. Icons are imported from Fluent UI System Icons (MIT License); see <a href="https://github.com/limit7412/ovr_overlaykit_cr/blob/master/THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES.md</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>
