@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ovr_overlaykit_cr: SteamVR dashboard screens in Crystal</title>
-  <meta name="description" content="A small UI kit for Crystal applications that show a tab in the SteamVR dashboard. Pixels are drawn on the CPU and handed to IVROverlay.">
+  <title>ovr_overlaykit_cr: a Crystal UI kit for the SteamVR dashboard</title>
+  <meta name="description" content="A Crystal library for putting your own tab in the SteamVR dashboard. It draws the screen on the CPU and hands it to IVROverlay, so you need no browser engine or GUI toolkit.">
   <link rel="alternate" hreflang="ja" href="../">
   <link rel="icon" href="../images/icon.png">
   <link rel="stylesheet" href="../assets/style.css">
@@ -25,11 +25,11 @@
 
   <main>
     <div class="wrap hero">
-      <h1>SteamVR dashboard screens,<br>written in Crystal</h1>
-      <p>ovr_overlaykit_cr is a small UI kit for Crystal applications that show a tab in the SteamVR dashboard.</p>
-      <p>The screen is drawn on the CPU as RGBA pixels and handed to IVROverlay. No browser engine or GUI toolkit is involved.</p>
+      <h1>A Crystal UI kit<br>for the SteamVR dashboard</h1>
+      <p>ovr_overlaykit_cr is a Crystal library for putting your own tab in the SteamVR dashboard.</p>
+      <p>It draws the screen on the CPU and hands it to IVROverlay, so you need no browser engine or GUI toolkit.</p>
       <div class="actions">
-        <a class="button primary" href="guide.html">Read the guide</a>
+        <a class="button primary" href="guide.html">Get started</a>
         <a class="button" href="../api/">API reference</a>
         <a class="button" href="https://github.com/limit7412/ovr_overlaykit_cr">GitHub</a>
       </div>
@@ -38,21 +38,21 @@
 
     <section>
       <div class="wrap">
-        <h2>What it does</h2>
+        <h2>Features</h2>
         <ul class="points">
-          <li><strong>No new dynamic dependencies</strong><span>OpenVR and libcairo are loaded at run time. Your executable links against nothing extra.</span></li>
-          <li><strong>One screen code for Linux and Windows</strong><span>There are two drawing surfaces, libcairo and GDI+. Screen code draws to the Canvas they share.</span></li>
-          <li><strong>Sizes meant for a laser pointer</strong><span>Minimum text size, minimum control height and text contrast have lower bounds. After changing the theme you can list what falls below them.</span></li>
-          <li><strong>Tab lifecycle</strong><span>Reconnecting to SteamVR, cleaning up on quit, and recreating a tab that did not reach the Steam bar are handled for you.</span></li>
-          <li><strong>Settings screens</strong><span>A full-screen page and a single-column form. Pass row declarations and get tabs, rows and clickable regions.</span></li>
-          <li><strong>Testable without a headset</strong><span>A Canvas that records what was drawn lets you write specs for screen code. Samples can be rendered to PNG.</span></li>
+          <li><strong>No added dependencies</strong><span>OpenVR and libcairo are loaded at run time. Your executable links against nothing extra.</span></li>
+          <li><strong>Linux and Windows</strong><span>There are two drawing surfaces, libcairo and GDI+. Screen code draws to the Canvas they share, so you write it once.</span></li>
+          <li><strong>Readable in VR</strong><span>Text size, button height and contrast have lower bounds. After changing the theme you can list what falls below them.</span></li>
+          <li><strong>Tab management included</strong><span>The tab is recreated and cleaned up as SteamVR starts, restarts and quits.</span></li>
+          <li><strong>Declarative settings screens</strong><span>Declare the items and get tabs, rows and clickable regions. Use the whole screen or a single column.</span></li>
+          <li><strong>Test without a headset</strong><span>A Canvas that records what was drawn lets you write specs for screen code. Samples can be rendered to PNG.</span></li>
         </ul>
       </div>
     </section>
 
     <section>
       <div class="wrap">
-        <h2>Samples</h2>
+        <h2>Screenshots</h2>
         <p>Every image here was drawn by the library through libcairo and is redrawn whenever master changes. The labels are in Japanese because the applications that use it are.</p>
         <div class="gallery">
           <figure>
@@ -85,7 +85,7 @@
 
     <section id="install">
       <div class="wrap">
-        <h2>Install</h2>
+        <h2>Quick start</h2>
         <p>Add it to <code>shard.yml</code> and run <code>shards install</code>.</p>
 <pre><code>dependencies:
   ovr_overlaykit_cr:
