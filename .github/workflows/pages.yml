@@ -1,0 +1,76 @@
+# ランディングページ、使い方の案内、見本の画像、API の一覧を組み立てて、GitHub Pages へ出す。
+#
+# GitHub が勧める形に合わせ、組み立てた結果を成果物として渡して公開する。公開用のブランチは作らない。
+# リポジトリの Settings → Pages で、Source を「GitHub Actions」にしておく。
+# master に入るたびに組み立て直すので、サイトは master の内容に追従する。
+
+name: pages
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 続けて push されたときに、古い内容が後から出ないようにする。公開の途中では止めない。
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: サイトを組み立てる
+    # 手で実行したときに、master 以外の内容を公開しない。
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      # GitHub Pages が有効で、Source が「GitHub Actions」であることを確かめる。違えばここで止まる。
+      - uses: actions/configure-pages@v6.0.0
+
+      - uses: crystal-lang/install-crystal@v1.10.0
+        with:
+          crystal: 1.22.3
+
+      - name: libcairo と日本語の書体を入れる
+        # 見本の画像は CairoCanvas で描く。
+        run: sudo apt-get update && sudo apt-get install -y libcairo2 fonts-noto-cjk
+
+      - name: サイトを組み立てる
+        run: ./scripts/build_site.sh _site
+
+      # actions/upload-pages-artifact が行うのと同じことを、ここで行う。
+      # そのアクションは中で別のアクションを呼ぶので、actions.lock に入れ子の依存を書く必要がある。
+      # 手で書ける形ではないため、tar にまとめて、すでに使っている actions/upload-artifact で渡す。
+      # actions/deploy-pages は、github-pages という名前の成果物にある artifact.tar を公開する。
+      - name: サイトを 1 つの tar にまとめる
+        run: tar --dereference --hard-dereference --directory _site -cf "$RUNNER_TEMP/artifact.tar" --exclude=.git --exclude=.github .
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    name: 公開する
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      # GitHub Pages への公開に必要
+      pages: write
+      # 公開の出どころがこのワークフローであることを示すのに必要
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5.0.1

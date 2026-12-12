@@ -41,7 +41,13 @@ jobs:
         run: crystal build --cross-compile --target x86_64-pc-windows-msvc scripts/preview.cr -o preview
 
       - name: 例の型検査を行う
-        run: crystal build --no-codegen examples/minimal.cr
+        run: |
+          crystal build --no-codegen examples/minimal.cr
+          crystal build --no-codegen examples/dashboard_tab.cr
+
+      # サイトの使い方の案内は、このファイルからコードを写す。
+      - name: 案内のコードを動かす
+        run: crystal run examples/guide.cr
 
       - name: 見本を libcairo で描き出す
         run: crystal run scripts/preview.cr -- preview-linux
@@ -51,6 +57,16 @@ jobs:
         with:
           name: preview-linux
           path: preview-linux
+
+      # 公開は master に入ったあとで pages のワークフローが行う。ここでは、組み立てられることを確かめる。
+      - name: サイトを組み立てる
+        run: ./scripts/build_site.sh _site
+
+      - name: サイトを保存する
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: site
+          path: _site
 
   windows:
     name: spec (Windows)

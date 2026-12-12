@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# 公開するサイト（ランディングページ、使い方の案内、見本の画像、API の一覧）を組み立てる。
+#
+# 使い方:
+#   ./scripts/build_site.sh [出力先のディレクトリ]
+#
+# 出力先を省くと _site に書く。出力先は、先に空にする。
+# 見本の画像は scripts/preview.cr が描くので、Linux では libcairo と日本語の書体が要る。
+# 環境変数 PREVIEW_FONT は、そのまま scripts/preview.cr へ渡る。
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+OUTPUT="${1:-_site}"
+
+rm -rf "$OUTPUT"
+mkdir -p "$OUTPUT"
+
+crystal run scripts/build_site.cr -- "$OUTPUT"
+crystal run scripts/preview.cr -- "$OUTPUT/images"
+crystal docs --output "$OUTPUT/api"
+
+# GitHub Pages が Jekyll で処理し直さないようにする。
+touch "$OUTPUT/.nojekyll"

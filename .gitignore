@@ -9,3 +9,6 @@
 
 # scripts/preview.cr が描き出す見本
 /tmp/
+
+# scripts/build_site.sh が組み立てるサイト
+/_site/

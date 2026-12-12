@@ -1,6 +1,6 @@
 # ovr_overlaykit_cr
 
-[English](README.en.md)
+[English](https://github.com/limit7412/ovr_overlaykit_cr/blob/master/README.en.md) ・ [サイト](https://limit7412.github.io/ovr_overlaykit_cr/)
 
 SteamVR のダッシュボードにタブを出すアプリのための、Crystal 向けの画面の部品集である。
 
@@ -15,7 +15,8 @@ OpenVR と libcairo は実行時に読むので、使う側の実行ファイル
 作り始めたばかりで、版は 0.1 の系列である。型とメソッドの名前は、断りなく変わる。
 
 下の層（描画先、SteamVR へ出す手段、入力の読み取り、見た目の値）、部品の描き方、タブの寿命の管理、配置がある。
-設定画面は、全面を使う形（タブ、枚送り、下の帯の保存ボタン）がある。左右 2 列に並べる形はまだ無い。
+設定画面は、全面を使う形（タブ、枚送り、下の帯の保存ボタン）と、画面の片側の列に置く形がある。
+使い方の案内、見本の画像、API の一覧は [サイト](https://limit7412.github.io/ovr_overlaykit_cr/) にある。
 全体の方針と進める順番は [KxNotifyUtils の issue 131](https://github.com/limit7412/KxNotifyUtils/issues/131) にある。
 
 ## 入っているもの
@@ -61,7 +62,7 @@ dependencies:
 
 0.x の間は、互換を壊す変更で 2 桁目が上がる。`~> 0.1.0` と書いておけば、`shards update` で入るのは 0.1 の中の版だけになる。
 
-Linux でタブを 1 つ出し、ボタンを押した回数を数える例が [examples/minimal.cr](examples/minimal.cr) にある。流れは次のとおりである。
+Linux でタブを 1 つ出し、ボタンを押した回数を数える例が [examples/minimal.cr](https://github.com/limit7412/ovr_overlaykit_cr/blob/master/examples/minimal.cr) にある。流れは次のとおりである。
 
 ```crystal
 require "ovr_overlaykit_cr"
@@ -144,6 +145,16 @@ crystal run scripts/preview.cr -- tmp/preview
 CI は Linux（libcairo）と Windows（GDI+）の両方で描き、成果物に残す。
 `GdiplusCanvas` と `D3D11Texture` の spec は Windows でだけ動く。
 
+### サイト
+
+```sh
+./scripts/build_site.sh _site
+```
+
+`site/` のページ、見本の画像、`crystal docs` の API の一覧を `_site` へ組み立てる。
+ページに載せるコードは、組み立てるときに `examples/` から写す。CI が型検査しているファイルなので、載っているコードは動く。
+master に入ると、`.github/workflows/pages.yml` が組み立て直して GitHub Pages へ出す。
+
 ### 版とリリース
 
 版の正は `shard.yml` の `version` である。`OvrOverlaykit::VERSION` も、コンパイルのときにそこから読む。
@@ -155,4 +166,4 @@ CI は Linux（libcairo）と Windows（GDI+）の両方で描き、成果物に
 
 ## ライセンス
 
-[MIT License](LICENSE)。写したコードの出どころは [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) にある。
+[MIT License](https://github.com/limit7412/ovr_overlaykit_cr/blob/master/LICENSE)。写したコードの出どころは [THIRD-PARTY-NOTICES.md](https://github.com/limit7412/ovr_overlaykit_cr/blob/master/THIRD-PARTY-NOTICES.md) にある。

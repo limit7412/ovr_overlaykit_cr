@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ovr_overlaykit_cr: SteamVR ダッシュボードのための Crystal 製 UI キット</title>
+  <meta name="description" content="SteamVR のダッシュボードに自分のタブを出すための Crystal ライブラリ。CPU で描いた画面を IVROverlay へ渡すので、ブラウザエンジンも GUI ツールキットも要りません。">
+  <link rel="alternate" hreflang="en" href="en/">
+  <link rel="icon" href="images/icon.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./">ovr_overlaykit_cr</a>
+      <nav aria-label="サイト内">
+        <a href="./" aria-current="page">概要</a>
+        <a href="guide.html">使い方</a>
+        <a href="api/">API</a>
+        <a href="https://github.com/limit7412/ovr_overlaykit_cr">GitHub</a>
+        <a href="en/" lang="en" hreflang="en">English</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <h1>SteamVR ダッシュボードのための<br>Crystal 製 UI キット</h1>
+      <p>ovr_overlaykit_cr は、SteamVR のダッシュボードに自分のタブを出すための Crystal ライブラリです。</p>
+      <p>CPU で描いた画面を IVROverlay へ渡すだけなので、ブラウザエンジンも GUI ツールキットも要りません。</p>
+      <div class="actions">
+        <a class="button primary" href="guide.html">はじめる</a>
+        <a class="button" href="api/">API リファレンス</a>
+        <a class="button" href="https://github.com/limit7412/ovr_overlaykit_cr">GitHub</a>
+      </div>
+      <img class="shot" src="images/settings.png" width="1024" height="640" alt="設定のページの見本。上にタブが並び、入と切、数値、候補の行が続き、下の帯に保存のボタンがある。">
+    </div>
+
+    <section>
+      <div class="wrap">
+        <h2>特長</h2>
+        <ul class="points">
+          <li><strong>依存が増えない</strong><span>OpenVR と libcairo は実行時に読み込みます。実行ファイルにリンクするライブラリは増えません。</span></li>
+          <li><strong>Linux でも Windows でも</strong><span>描画先は libcairo と GDI+ の 2 つ。画面のコードは共通の Canvas に描くので、OS ごとに書き分けません。</span></li>
+          <li><strong>VR で読める寸法</strong><span>字の大きさ、ボタンの高さ、コントラストに下限があります。テーマを変えても、下回った箇所を一覧で確認できます。</span></li>
+          <li><strong>タブの管理はおまかせ</strong><span>SteamVR の起動、再起動、終了に合わせて、タブの作り直しと後片付けを行います。</span></li>
+          <li><strong>設定画面をすぐ作れる</strong><span>項目を宣言するだけで、タブ、行、押せる場所が並びます。全面を使う形と、片側の列に置く形があります。</span></li>
+          <li><strong>実機なしでテスト</strong><span>描いた内容を記録する Canvas で、画面のコードを spec で確かめられます。見本は PNG に出力できます。</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>スクリーンショット</h2>
+        <p>すべて、このライブラリが libcairo で描いた画像です。master が更新されるたびに描き直しています。</p>
+        <div class="gallery">
+          <figure>
+            <img class="shot" src="images/widgets.png" width="1024" height="640" loading="lazy" alt="部品の見本。ボタン、確認待ちのボタン、入と切、値を動かすボタン、タブ、文字の欄、状態の点、色分けした文字が並ぶ。">
+            <figcaption>部品。ボタン、入と切、値を動かすボタン、タブ、枠を <code>Widgets</code> が描きます。</figcaption>
+          </figure>
+          <figure>
+            <img class="shot" src="images/settings-column.png" width="1024" height="640" loading="lazy" alt="片側の列に置く設定の見本。右の列にタブと設定の行があり、左の列と行の下はアプリが描く枠。">
+            <figcaption>片側の列に置く設定。残りの場所には、アプリが自分の枠を描けます。</figcaption>
+          </figure>
+          <figure>
+            <img class="shot" src="images/layout.png" width="1024" height="640" loading="lazy" alt="配置の見本。上の行にタブと保存のボタンが並び、その下に設定の行が同じ高さで並ぶ。">
+            <figcaption>配置。決まった大きさと、残りを分け合う大きさを並べて、四角を分けます。</figcaption>
+          </figure>
+          <figure>
+            <img class="shot" src="images/icons.png" width="1024" height="640" loading="lazy" alt="アイコンの見本。20 種類のアイコンが、線の形と塗りの形で並ぶ。">
+            <figcaption>アイコン。Fluent UI System Icons から 20 種類を取り込んであります。</figcaption>
+          </figure>
+          <figure>
+            <img class="shot" src="images/theme.png" width="1024" height="640" loading="lazy" alt="既定のテーマの見本。色の役割と、字の大きさの段が並ぶ。">
+            <figcaption>既定のテーマ。色は役割の名前で持っていて、差し替えられます。</figcaption>
+          </figure>
+          <figure>
+            <img class="shot" src="images/settings-document.png" width="1024" height="640" loading="lazy" alt="中で送れる欄の見本。長い文書が枠の中に収まり、右に送るボタンがある。">
+            <figcaption>中で送れる欄。送るボタン、掴んで送る操作、スティックで動きます。</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="wrap">
+        <h2>クイックスタート</h2>
+        <p><code>shard.yml</code> に追加して、<code>shards install</code> を実行します。</p>
+<pre><code>dependencies:
+  ovr_overlaykit_cr:
+    github: limit7412/ovr_overlaykit_cr
+    version: ~&gt; 0.1.0</code></pre>
+        <p>Linux でタブを 1 つ出し、ボタンを押した回数を数えるコードです。</p>
+        <!-- snippet: examples/minimal.cr -->
+        <p>部品、配置、設定画面の使い方は<a href="guide.html">使い方の案内</a>に、型とメソッドは <a href="api/">API リファレンス</a>にあります。</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>動作環境</h2>
+        <ul>
+          <li>Crystal 1.19 以上。CI は 1.22.3 で回しています。</li>
+          <li>Linux: SteamVR（<code>libopenvr_api.so</code>）、libcairo、日本語を描くなら Noto Sans CJK。どれも Steam Frame の SteamOS に入っています。</li>
+          <li>Windows: SteamVR。GDI+ と Direct3D 11 は Windows に入っています。</li>
+        </ul>
+        <p class="note">版は 0.1 の系列で、型とメソッドの名前は断りなく変わります。互換を壊す変更では 2 桁目が上がるので、<code>~&gt; 0.1.0</code> と書いておけば、<code>shards update</code> で入るのは 0.1 の中の版だけです。</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>採用例</h2>
+        <p>次の 2 つのアプリのダッシュボードが別々に持っていた同じコードを、1 つにまとめたのがこのライブラリです。どちらも今はこのライブラリで画面を描いています。</p>
+        <ul>
+          <li><a href="https://github.com/limit7412/KxFrameControllerManager">KxFrameControllerManager</a></li>
+          <li><a href="https://github.com/limit7412/KxNotifyUtils">KxNotifyUtils</a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p><a href="https://github.com/limit7412/ovr_overlaykit_cr/blob/master/LICENSE">MIT License</a>。アイコンは Fluent UI System Icons（MIT License）から取り込んでいます。出どころは <a href="https://github.com/limit7412/ovr_overlaykit_cr/blob/master/THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES.md</a> にあります。</p>
+    </div>
+  </footer>
+</body>
+</html>
