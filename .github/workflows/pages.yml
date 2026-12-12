@@ -4,7 +4,9 @@
 # master に入るたびに組み立て直すので、サイトは master の内容に追従する。
 #
 # 公開用のアクション（actions/deploy-pages など）を使わず git で push するのは、
-# uses: を増やさずに済ませるためである。要る権限は contents: write だけになる。
+# uses: を増やさずに済ませるためである。
+# ワークフローのトークンで push したコミットでは、GitHub Pages の組み立ては始まらない。
+# そのため、push のあとで API から組み立てを頼む。
 # gh-pages は毎回 1 つのコミットで置き換える。画像を含むので、履歴を積むとリポジトリが太る。
 
 name: pages
@@ -32,6 +34,8 @@ jobs:
     permissions:
       # gh-pages ブランチへの push に必要
       contents: write
+      # GitHub Pages の組み立てを頼むのに必要
+      pages: write
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -63,3 +67,21 @@ jobs:
           git add --all
           git commit --quiet --message "サイトを組み立て直す（$SOURCE）"
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" gh-pages
+
+      - name: GitHub Pages の組み立てを頼む
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          # 404 は、リポジトリの設定で GitHub Pages をまだ有効にしていないことを表す。
+          # 最初の実行では gh-pages ブランチがまだ無く、有効にできないので、失敗にしない。
+          if RESULT="$(gh api -X POST "repos/$REPO/pages/builds" 2>&1)"; then
+            echo "組み立てを頼んだ"
+          elif grep -q "HTTP 404" <<<"$RESULT"; then
+            echo "::warning::GitHub Pages が有効になっていない。Settings の Pages で、gh-pages ブランチから公開する設定にする"
+          else
+            echo "$RESULT" >&2
+            exit 1
+          fi
