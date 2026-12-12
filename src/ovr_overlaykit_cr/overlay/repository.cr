@@ -62,6 +62,15 @@ module OvrOverlaykit
       false
     end
 
+    # レーザーを当てている手のコントローラーを震わせる。押せたこと、長押しが通ったことを手に返すために使う。
+    #
+    # seconds は震わせる長さ、frequency は 1 秒あたりの回数、amplitude は強さ（0.0 から 1.0）である。
+    # レーザーがこのタブに当たっていなければ、SteamVR は何もしない。
+    # 震わせられない実装は、既定のまま false を返す。
+    def haptic(handle : UInt64, seconds : Float64 = 0.02, frequency : Float64 = 150.0, amplitude : Float64 = 0.5) : Bool
+      false
+    end
+
     # 前に呼んでからの入力を返す。height は enable_pointer に渡した高さである。
     abstract def input(handle : UInt64, height : Int32) : Input
 
