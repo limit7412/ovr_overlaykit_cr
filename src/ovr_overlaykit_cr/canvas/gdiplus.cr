@@ -25,8 +25,9 @@ module OvrOverlaykit
     TEXT_ANTI_ALIAS_GRID_FIT = 3
     # PixelOffsetModeHalf。整数の座標を画素の境目に置く。cairo と同じ置き方である。
     PIXEL_OFFSET_HALF = 4
-    # FillModeAlternate
+    # FillModeAlternate と FillModeWinding
     FILL_ALTERNATE = 0
+    FILL_WINDING   = 1
     # MatrixOrderPrepend
     MATRIX_ORDER_PREPEND = 0
     # CombineModeIntersect。いまの切り抜きと重なる部分へ狭める。
@@ -90,6 +91,9 @@ module OvrOverlaykit
     fun delete_path = GdipDeletePath(path : Void*) : Status
     fun add_path_arc = GdipAddPathArc(path : Void*, x : Float32, y : Float32, width : Float32, height : Float32, start_angle : Float32, sweep_angle : Float32) : Status
     fun add_path_rectangle = GdipAddPathRectangle(path : Void*, x : Float32, y : Float32, width : Float32, height : Float32) : Status
+    fun add_path_line = GdipAddPathLine(path : Void*, x1 : Float32, y1 : Float32, x2 : Float32, y2 : Float32) : Status
+    fun add_path_bezier = GdipAddPathBezier(path : Void*, x1 : Float32, y1 : Float32, x2 : Float32, y2 : Float32, x3 : Float32, y3 : Float32, x4 : Float32, y4 : Float32) : Status
+    fun start_path_figure = GdipStartPathFigure(path : Void*) : Status
     fun close_path_figure = GdipClosePathFigure(path : Void*) : Status
     fun fill_path = GdipFillPath(graphics : Void*, brush : Void*, path : Void*) : Status
     fun draw_path = GdipDrawPath(graphics : Void*, pen : Void*, path : Void*) : Status
@@ -294,6 +298,44 @@ module OvrOverlaykit
         with_brush(color) do |brush|
           LibGdiplus.draw_string(@graphics, utf16.to_unsafe, utf16.size, font, pointerof(layout), @format, brush)
         end
+      end
+    end
+
+    # 塗り分けの規則は FillModeWinding にする。SVG の既定（nonzero）と同じである。
+    #
+    # GDI+ の輪郭は、線と曲線を始点と終点の組で足す。今の位置は持たないので、ここで覚えておく。
+    def fill_outline(outline : Outline, color : Color, x : Float64 = 0.0, y : Float64 = 0.0, scale : Float64 = 1.0) : Nil
+      return if outline.empty?
+
+      figure = Pointer(Void).null
+      return unless LibGdiplus.create_path(LibGdiplus::FILL_WINDING, pointerof(figure)) == LibGdiplus::OK
+      begin
+        current = {0_f32, 0_f32}
+        start = current
+        outline.segments.each do |segment|
+          target = {(x + segment.x * scale).to_f32, (y + segment.y * scale).to_f32}
+          case segment.kind
+          in .move?
+            LibGdiplus.start_path_figure(figure)
+            current = start = target
+          in .line?
+            LibGdiplus.add_path_line(figure, current[0], current[1], target[0], target[1])
+            current = target
+          in .curve?
+            LibGdiplus.add_path_bezier(
+              figure, current[0], current[1],
+              (x + segment.x1 * scale).to_f32, (y + segment.y1 * scale).to_f32,
+              (x + segment.x2 * scale).to_f32, (y + segment.y2 * scale).to_f32,
+              target[0], target[1])
+            current = target
+          in .close?
+            LibGdiplus.close_path_figure(figure)
+            current = start
+          end
+        end
+        with_brush(color) { |brush| LibGdiplus.fill_path(@graphics, brush, figure) }
+      ensure
+        LibGdiplus.delete_path(figure)
       end
     end
 

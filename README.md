@@ -44,6 +44,8 @@ OpenVR と libcairo は実行時に読むので、使う側の実行ファイル
 | `Confirm` | 2 回押しの確認。取り消せない操作を、同じ場所を期限のうちに 2 回押したときだけ通す。 | どちらも |
 | `Scroller`、`Scrollable` | 中で送れる欄を、送るボタン、掴んで送る操作、惰性、スティックで送る。 | どちらも |
 | `IconFrame` | タブのアイコンの枠。中の印はアプリが描く。 | どちらも |
+| `Outline` | 塗る形の輪郭（直線と曲線）。SVG の path 要素の d 属性を読める。`Canvas#fill_outline` で塗る。 | どちらも |
+| `Icon`、`FluentIcons` | 1 色で塗るアイコンと、Fluent UI System Icons から取り込んだもの。足すときは `scripts/import_fluent_icons.cr` を使う。 | どちらも |
 
 ## 使い方
 

@@ -18,6 +18,23 @@ describe OvrOverlaykit::RecordingCanvas do
     canvas.clip(0.0, 0.0, 1.0, 1.0) { canvas.fill_rect(0.0, 0.0, 1.0, 1.0, OvrOverlaykit::Color.hex(0xffffff)) }
     canvas.fills.should eq 1
   end
+
+  it "輪郭の塗りを、描いた先で輪郭を囲む四角として記録する" do
+    canvas = OvrOverlaykit::RecordingCanvas.new(64, 32)
+    path = OvrOverlaykit::Outline.parse("M1 2H5V4H1Z")
+    canvas.fill_outline(path, OvrOverlaykit::Color.hex(0xffffff), 10.0, 20.0, 2.0)
+    canvas.fill_outline(OvrOverlaykit::Outline.new, OvrOverlaykit::Color.hex(0xffffff))
+
+    canvas.calls.map(&.kind).should eq [:fill_outline]
+    call = canvas.calls.first
+    {call.x, call.y, call.w, call.h}.should eq({12.0, 24.0, 8.0, 4.0})
+  end
+
+  it "輪郭の塗りを書いていない Canvas では、fill_outline は何も描かない" do
+    canvas = OvrOverlaykit::SpecPlainCanvas.new
+    canvas.fill_outline(OvrOverlaykit::Outline.parse("M0 0H1V1H0Z"), OvrOverlaykit::Color.hex(0xffffff))
+    canvas.fills.should eq 0
+  end
 end
 
 # 切り抜きを書き足していない、アプリの側の Canvas にあたるもの。

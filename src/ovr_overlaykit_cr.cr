@@ -6,6 +6,7 @@
 # ここで読み込むのは、どの OS でも型検査が通るものと、その OS の描画先である。
 # Linux では CairoCanvas と OpenVROverlay、Windows では GdiplusCanvas と D3D11Texture が加わる。
 require "./ovr_overlaykit_cr/version"
+require "./ovr_overlaykit_cr/outline"
 require "./ovr_overlaykit_cr/canvas"
 require "./ovr_overlaykit_cr/canvas/recording"
 require "./ovr_overlaykit_cr/hit"
@@ -15,6 +16,8 @@ require "./ovr_overlaykit_cr/theme"
 require "./ovr_overlaykit_cr/text"
 require "./ovr_overlaykit_cr/widgets"
 require "./ovr_overlaykit_cr/icon_frame"
+require "./ovr_overlaykit_cr/icon"
+require "./ovr_overlaykit_cr/icons/fluent"
 require "./ovr_overlaykit_cr/settings/models"
 require "./ovr_overlaykit_cr/settings/form"
 require "./ovr_overlaykit_cr/overlay/openvr_ffi"
