@@ -364,3 +364,8 @@ td:first-child {
     scroll-behavior: auto;
   }
 }
+
+/* 見本の画像を続けて置くときの間。 */
+.doc .shot + .shot {
+  margin-top: 1rem;
+}

@@ -78,4 +78,40 @@ module OvrOverlaykit
       Bytes.new(4)
     end
   end
+
+  describe "#shadow_rect" do
+    it "外から内へ、少しずつ小さい四角を重ねて描く" do
+      canvas = OvrOverlaykit::RecordingCanvas.new(200, 200)
+      canvas.shadow_rect(40.0, 40.0, 100.0, 60.0, OvrOverlaykit::Color.new(0.0, 0.0, 0.0, 0.5), radius: 8.0, blur: 4.0, dy: 2.0)
+
+      canvas.calls.map(&.kind).should eq [:fill_rect] * 4
+      outer = canvas.calls.first
+      {outer.x, outer.y, outer.w, outer.h}.should eq({37.0, 39.0, 106.0, 66.0})
+      inner = canvas.calls.last
+      {inner.x, inner.y, inner.w, inner.h}.should eq({40.0, 42.0, 100.0, 60.0})
+    end
+
+    it "重ねた結果の濃さが、渡した色の濃さになる" do
+      canvas = OvrOverlaykit::RecordingCanvas.new(200, 200)
+      canvas.shadow_rect(40.0, 40.0, 100.0, 60.0, OvrOverlaykit::Color.new(0.0, 0.0, 0.0, 0.5), blur: 4.0)
+
+      rest = canvas.calls.reduce(1.0) { |left, call| left * (1.0 - call.color.a) }
+      (1.0 - rest).should be_close(0.5, 1e-9)
+    end
+
+    it "ぼかしの幅が 0 なら、四角を 1 枚だけ描く" do
+      canvas = OvrOverlaykit::RecordingCanvas.new(200, 200)
+      canvas.shadow_rect(40.0, 40.0, 100.0, 60.0, OvrOverlaykit::Color.new(0.0, 0.0, 0.0, 0.5), blur: 0.0)
+
+      canvas.calls.size.should eq 1
+      canvas.calls.first.color.a.should be_close(0.5, 1e-9)
+    end
+
+    it "ぼかしの幅が広くても、重ねる枚数は SHADOW_STEPS までにする" do
+      canvas = OvrOverlaykit::RecordingCanvas.new(200, 200)
+      canvas.shadow_rect(40.0, 40.0, 100.0, 60.0, OvrOverlaykit::Color.new(0.0, 0.0, 0.0, 0.5), blur: 40.0)
+
+      canvas.calls.size.should eq OvrOverlaykit::Canvas::SHADOW_STEPS
+    end
+  end
 end

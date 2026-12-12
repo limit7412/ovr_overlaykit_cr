@@ -58,13 +58,16 @@ module OvrOverlaykit
     getter style : Style
 
     @widgets : Widgets
+    @theme : Theme
 
-    # widgets を省くと、theme から作る。列が描く字と、部品が描く字を、同じテーマに揃えるためである。
+    # widgets を省くと、theme から作る。theme を省くと、widgets が持つテーマを使う。
+    # 列が描く字と、部品が描く字を、同じテーマに揃えるためである。
     # toggle_label は、入と切の表示に出す文言を返す。言語が途中で替わってもよいよう、描くたびに呼ぶ。
     def initialize(
-      widgets : Widgets? = nil, @theme : Theme = Theme.default, @style : Style = Style.new,
+      widgets : Widgets? = nil, theme : Theme? = nil, @style : Style = Style.new,
       @toggle_label : Proc(Bool, String) = ->(on : Bool) { on ? "ON" : "OFF" },
     )
+      @theme = theme || widgets.try(&.theme) || Theme.default
       @widgets = widgets || Widgets.new(@theme)
     end
 

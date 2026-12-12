@@ -49,6 +49,7 @@ The overall plan is tracked in [KxNotifyUtils issue 131](https://github.com/limi
 | `IconFrame` | The frame of the tab icon. The application draws the glyph. | Both |
 | `Outline` | A fillable outline made of lines and curves. Parses the `d` attribute of an SVG path; fill it with `Canvas#fill_outline`. | Both |
 | `Icon`, `FluentIcons` | Single-color icons and the set imported from Fluent UI System Icons. Add more with `scripts/import_fluent_icons.cr`. | Both |
+| `Fluent` | A sample of applying a design system other than the default: a theme (`Fluent.theme`) and widgets (`Fluent.widgets`) modeled on the Fluent 2 dark theme. | Both |
 
 ## Usage
 

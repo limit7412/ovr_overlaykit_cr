@@ -96,6 +96,30 @@ module OvrOverlaykit
     def fill_outline(outline : Outline, color : Color, x : Float64 = 0.0, y : Float64 = 0.0, scale : Float64 = 1.0) : Nil
     end
 
+    # 角を丸めた四角の影を描く。枠を浮かせて見せるデザインシステムが、枠を塗る前に呼ぶ。
+    #
+    # 四角を (dx, dy) だけずらし、縁を blur の幅でぼかした形を、color で描く。
+    # color の透けぐあいが、影のいちばん濃いところの濃さになる。
+    #
+    # 透ける色で、少しずつ大きさを変えた四角を重ねて描く。ぼかしの計算は持たないので、縁の濃さは段になる。
+    # fill_rect だけを使うため、libcairo でも GDI+ でも同じ手順で描ける。
+    def shadow_rect(
+      x : Float64, y : Float64, w : Float64, h : Float64, color : Color,
+      radius : Float64 = 0.0, blur : Float64 = 4.0, dx : Float64 = 0.0, dy : Float64 = 0.0,
+    ) : Nil
+      steps = blur.ceil.to_i.clamp(1, SHADOW_STEPS)
+      # 重ねた結果の濃さが color の透けぐあいになるよう、1 枚の濃さを決める。
+      alpha = 1.0 - (1.0 - color.a.clamp(0.0, 1.0)) ** (1.0 / steps)
+      layer = Color.new(color.r, color.g, color.b, alpha)
+      steps.times do |index|
+        grow = blur * (steps - 1 - index) / steps
+        fill_rect(x + dx - grow, y + dy - grow, w + grow * 2, h + grow * 2, layer, radius: radius + grow)
+      end
+    end
+
+    # 影を描くときに重ねる四角の、最大の枚数。
+    SHADOW_STEPS = 8
+
     # 描いた内容を、上の行から順に RGBA（1 画素 4 バイト、乗算済みでない値）で返す。IVROverlay が受け取る形である。
     abstract def rgba : Bytes
   end

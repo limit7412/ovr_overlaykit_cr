@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>使い方: ovr_overlaykit_cr</title>
-  <meta name="description" content="ovr_overlaykit_cr の使い方。タブを出す、描く、配置する、部品を置く、設定画面を作る、見た目を変える、spec で確かめる。">
+  <meta name="description" content="ovr_overlaykit_cr の使い方。タブを出す、描く、配置する、部品を置く、設定画面を作る、見た目を変える、別のデザインシステムを当てる、spec で確かめる。">
   <link rel="alternate" hreflang="en" href="en/guide.html">
   <link rel="icon" href="images/icon.png">
   <link rel="stylesheet" href="assets/style.css">
@@ -36,6 +36,7 @@
         <li><a href="#confirm">2 回押しの確認と長押し</a></li>
         <li><a href="#icons">アイコン</a></li>
         <li><a href="#theme">見た目を変える</a></li>
+        <li><a href="#design">別のデザインシステムを当てる</a></li>
         <li><a href="#spec">spec で確かめる</a></li>
       </ol>
     </nav>
@@ -139,6 +140,25 @@
         <!-- snippet: examples/guide.cr#見た目を変える -->
         <p>ダッシュボードはレーザーで押し、画面は数メートル先に浮かびます。字の最小の大きさ、押せる部品の最小の高さ、字と地の明るさの比には下限を置いてあり、<code>violations</code> が下回った点を返します。アプリの spec で空であることを確かめておくと、テーマを変えたときに読めない画面を出さずに済みます。</p>
         <img class="shot" src="images/theme.png" width="1024" height="640" loading="lazy" alt="既定のテーマの見本。色の役割と字の大きさが並ぶ。">
+      </section>
+
+      <section id="design">
+        <h2>別のデザインシステムを当てる</h2>
+        <p>既定の見た目は、暗い地に角の丸い部品を置く 1 種類です。別のデザインシステムを当てるときは、部品を描く <a href="api/OvrOverlaykit/Widgets.html"><code>Widgets</code></a> を丸ごと取り替えます。見本として、Fluent 2 の暗い配色に寄せた <a href="api/OvrOverlaykit/Fluent.html"><code>Fluent</code></a> を同梱しています。</p>
+        <!-- snippet: examples/guide.cr#別のデザインシステムを当てる -->
+        <p><code>SettingsPage</code> と <code>SettingsColumn</code> は、渡した部品のテーマで字と線を描きます。部品を 1 つ渡せば、画面の全体が同じ見た目に揃います。押せる場所は変わりません。</p>
+        <img class="shot" src="images/widgets-fluent.png" width="1024" height="640" loading="lazy" alt="Fluent に寄せた部品の見本。細い縁のボタン、青く塗ったボタン、スイッチ、アイコンの付いた値のボタン、下線のタブ、影の付いた枠が並ぶ。">
+        <img class="shot" src="images/settings-fluent.png" width="1024" height="640" loading="lazy" alt="Fluent に寄せた設定のページの見本。下線のタブ、スイッチの行、アイコンで値を動かす行が並ぶ。">
+        <p>自分のデザインシステムは、2 つの部分で作ります。色、角の丸み、縁の太さ、余白のような値は <code>Theme</code> に入れます。値では表せない形の違いは、<code>Widgets</code> を継いだクラスで、その部品のメソッドだけを書き換えます。</p>
+        <!-- snippet: examples/guide.cr#自分のデザインシステムを作る -->
+        <p>書き換えられる点は次のとおりです。</p>
+        <ul>
+          <li>強調して塗る部品（今押すべきボタン、選んでいるタブ）の地と字の色は、<code>Roles</code> の <code>accent_ground</code> と <code>accent_text</code> で、線や記号に使う強調の色とは別に指定できます。</li>
+          <li>部品の縁から字までの余白と、文字を打つ欄の縁の太さは、<code>Components</code> が持っています。</li>
+          <li>値を動かすボタンの記号は <code>Widgets#symbol</code> が描きます。書き換えると、字の代わりにアイコンを描けます。</li>
+          <li>枠の影は <code>Canvas#shadow_rect</code> で描けます。透ける四角を重ねて描くので、縁の濃さは段になります。</li>
+        </ul>
+        <p><code>Fluent</code> が写したのは色、角の丸み、影、部品の形です。字の大きさと部品の高さは既定のままにしてあります。Fluent の寸法はマウスと指に合わせてあり、レーザーで押すダッシュボードには小さいからです。別のデザインシステムを当てたときも、<code>violations</code> が空であることを確かめてください。</p>
       </section>
 
       <section id="spec">

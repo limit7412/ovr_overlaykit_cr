@@ -27,6 +27,20 @@ require "../spec_helper"
       cairo_pixel(pixels, 64, 8, 16).should eq({0xaa_u8, 0xbb_u8, 0xcc_u8, 0xff_u8})
     end
 
+    it "影は、四角の中でいちばん濃く、外へ向かって薄くなる" do
+      canvas = cairo_canvas(64, 64)
+      canvas.clear(OvrOverlaykit::Color.hex(0xffffff))
+      canvas.shadow_rect(16.0, 16.0, 32.0, 32.0, OvrOverlaykit::Color.new(0.0, 0.0, 0.0, 0.5), blur: 8.0)
+
+      pixels = canvas.rgba
+      # 中は、白に半分の濃さの黒を重ねた色になる。
+      cairo_pixel(pixels, 64, 32, 32)[0].should be_close(128, 3)
+      edge = cairo_pixel(pixels, 64, 12, 32)[0]
+      far = cairo_pixel(pixels, 64, 9, 32)[0]
+      (edge > 128 && edge < far && far < 255).should be_true
+      cairo_pixel(pixels, 64, 4, 32).should eq({0xff_u8, 0xff_u8, 0xff_u8, 0xff_u8})
+    end
+
     it "切り抜いた四角の外には描かない" do
       canvas = cairo_canvas(64, 32)
       canvas.clear(OvrOverlaykit::Color.hex(0x112233))

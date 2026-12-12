@@ -165,4 +165,13 @@ describe OvrOverlaykit::SettingsColumn do
     hits[0].w.should eq 400.0
     hits[0].h.should eq 40.0
   end
+
+  it "部品だけを渡したら、列が描く字も部品のテーマで描く" do
+    widgets = Kit::Fluent.widgets
+    canvas = recording
+    tabs = [Kit::SettingsTab.new("a", "全般", [row("x", Kit::SettingKind::Stepper)])]
+    Kit::SettingsColumn.new(widgets).render(canvas, [] of Kit::Hit, tabs)
+    canvas.calls.find!(&.text.==("行 x")).color.should eq widgets.theme.roles.text
+    canvas.calls.any? { |call| call.color == Kit::Theme.default.roles.text }.should be_false
+  end
 end
