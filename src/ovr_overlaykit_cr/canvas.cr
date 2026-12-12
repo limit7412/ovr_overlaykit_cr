@@ -3,6 +3,8 @@
 # 画面は CPU で描いた画素を IVROverlay へ渡す。ブラウザエンジンも GUI ツールキットも使わない。
 # 実装は 2 つあり、OS で使い分ける。
 # Linux では canvas/cairo.cr が libcairo を実行時に dlopen して描き、Windows では canvas/gdiplus.cr が GDI+ で描く。
+require "./outline"
+
 module OvrOverlaykit
   # 色。各成分は 0.0 から 1.0 で表す。
   record Color, r : Float64, g : Float64, b : Float64, a : Float64 = 1.0 do
@@ -82,6 +84,16 @@ module OvrOverlaykit
 
     # 切り抜きを 1 段戻す。
     def pop_clip : Nil
+    end
+
+    # 輪郭の中を塗る。アイコンのように、四角と円弧では描けない形に使う。
+    #
+    # 輪郭の座標を scale 倍し、(x, y) だけずらして描く。
+    # 重なった図形は SVG の既定（nonzero）と同じ規則で塗り分け、向きが逆の図形を重ねたところは穴になる。
+    #
+    # 既定では何もしない。輪郭の塗りを持たない実装（アプリが spec のために書いた Canvas など）は、
+    # 書き足さなくても動く。その実装では、形は描かれない。
+    def fill_outline(outline : Outline, color : Color, x : Float64 = 0.0, y : Float64 = 0.0, scale : Float64 = 1.0) : Nil
     end
 
     # 描いた内容を、上の行から順に RGBA（1 画素 4 バイト、乗算済みでない値）で返す。IVROverlay が受け取る形である。

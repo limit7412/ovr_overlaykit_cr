@@ -61,6 +61,14 @@ module OvrOverlaykit
       @calls << Call.new(:unclip, 0.0, 0.0, 0.0, 0.0, Color.new(0.0, 0.0, 0.0, 0.0))
     end
 
+    # 輪郭の塗りは、描いた先での輪郭を囲む四角で記録する。空の輪郭は記録しない。
+    def fill_outline(outline : Outline, color : Color, x : Float64 = 0.0, y : Float64 = 0.0, scale : Float64 = 1.0) : Nil
+      bounds = outline.bounds
+      return unless bounds
+
+      @calls << Call.new(:fill_outline, x + bounds.x * scale, y + bounds.y * scale, bounds.w * scale, bounds.h * scale, color)
+    end
+
     def rgba : Bytes
       Bytes.new(@width * @height * 4)
     end

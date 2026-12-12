@@ -55,6 +55,7 @@ module OvrOverlaykit
       getter close_path : Proc(Void*, Nil)
       getter move_to : Proc(Void*, Float64, Float64, Nil)
       getter line_to : Proc(Void*, Float64, Float64, Nil)
+      getter curve_to : Proc(Void*, Float64, Float64, Float64, Float64, Float64, Float64, Nil)
       getter arc : Proc(Void*, Float64, Float64, Float64, Float64, Float64, Nil)
       getter rectangle : Proc(Void*, Float64, Float64, Float64, Float64, Nil)
       getter fill : Proc(Void*, Nil)
@@ -85,6 +86,7 @@ module OvrOverlaykit
         @close_path = Proc(Void*, Nil).new(Functions.symbol(library, "cairo_close_path"), Pointer(Void).null)
         @move_to = Proc(Void*, Float64, Float64, Nil).new(Functions.symbol(library, "cairo_move_to"), Pointer(Void).null)
         @line_to = Proc(Void*, Float64, Float64, Nil).new(Functions.symbol(library, "cairo_line_to"), Pointer(Void).null)
+        @curve_to = Proc(Void*, Float64, Float64, Float64, Float64, Float64, Float64, Nil).new(Functions.symbol(library, "cairo_curve_to"), Pointer(Void).null)
         @arc = Proc(Void*, Float64, Float64, Float64, Float64, Float64, Nil).new(Functions.symbol(library, "cairo_arc"), Pointer(Void).null)
         @rectangle = Proc(Void*, Float64, Float64, Float64, Float64, Nil).new(Functions.symbol(library, "cairo_rectangle"), Pointer(Void).null)
         @fill = Proc(Void*, Nil).new(Functions.symbol(library, "cairo_fill"), Pointer(Void).null)
@@ -216,6 +218,31 @@ module OvrOverlaykit
       @functions.move_to.call(@context, left, baseline)
       source(color)
       @functions.show_text.call(@context, text.to_unsafe)
+    end
+
+    # cairo の塗り分けの規則は、既定で nonzero（WINDING）である。
+    def fill_outline(outline : Outline, color : Color, x : Float64 = 0.0, y : Float64 = 0.0, scale : Float64 = 1.0) : Nil
+      return if outline.empty?
+
+      @functions.new_path.call(@context)
+      outline.segments.each do |segment|
+        case segment.kind
+        in .move?
+          @functions.move_to.call(@context, x + segment.x * scale, y + segment.y * scale)
+        in .line?
+          @functions.line_to.call(@context, x + segment.x * scale, y + segment.y * scale)
+        in .curve?
+          @functions.curve_to.call(
+            @context,
+            x + segment.x1 * scale, y + segment.y1 * scale,
+            x + segment.x2 * scale, y + segment.y2 * scale,
+            x + segment.x * scale, y + segment.y * scale)
+        in .close?
+          @functions.close_path.call(@context)
+        end
+      end
+      source(color)
+      @functions.fill.call(@context)
     end
 
     # cairo_clip は、いまの切り抜きと重なる部分へ狭める。入れ子はそのまま重なる。

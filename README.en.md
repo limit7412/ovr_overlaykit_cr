@@ -45,6 +45,8 @@ The overall plan is tracked in [KxNotifyUtils issue 131](https://github.com/limi
 | `Confirm` | Two-press confirmation: lets an irreversible action through only when the same target is pressed twice within a timeout. | Both |
 | `Scroller`, `Scrollable` | Scrolls an inner document with buttons, grab-and-drag, inertia, and the thumbstick. | Both |
 | `IconFrame` | The frame of the tab icon. The application draws the glyph. | Both |
+| `Outline` | A fillable outline made of lines and curves. Parses the `d` attribute of an SVG path; fill it with `Canvas#fill_outline`. | Both |
+| `Icon`, `FluentIcons` | Single-color icons and the set imported from Fluent UI System Icons. Add more with `scripts/import_fluent_icons.cr`. | Both |
 
 ## Usage
 

@@ -8,7 +8,7 @@
 # 使い方:
 #   crystal run scripts/preview.cr -- [出力先のディレクトリ]
 #
-# 出力先を省くと tmp/preview に書く。theme.png、widgets.png、layout.png、layout-small.png、settings.png、settings-document.png、settings-column.png、icon.png、icon-test.png ができる。
+# 出力先を省くと tmp/preview に書く。theme.png、widgets.png、layout.png、layout-small.png、settings.png、settings-document.png、settings-column.png、icons.png、icon.png、icon-test.png ができる。
 # 環境変数 PREVIEW_FONT に書体の名前を入れると、その書体で描く。
 require "file_utils"
 require "../src/ovr_overlaykit_cr"
@@ -247,6 +247,40 @@ begin
   canvas.text(below.x + 20.0, below.y + 30.0, "行の下は、アプリが描く枠", type.heading, roles.muted, bold: true)
   widgets.danger_button(canvas, below.x + 20.0, below.y + 60.0, below.w - 40.0, 52.0, "もう一度押すと終了する", armed: true, armed_size: type.body)
   abort "settings-column.png を書けなかった" unless canvas.write_png(File.join(output, "settings-column.png"))
+end
+
+# 取り込んだアイコン。線と塗りを上下に並べ、下の段には大きさを変えたものと、部品に載せたものを置く。
+begin
+  canvas = preview_canvas(WIDTH, HEIGHT)
+  ENV["PREVIEW_FONT"]?.try { |font| canvas.font_family = font }
+  canvas.clear(roles.background)
+  canvas.text(parts.margin, 44.0, "アイコン", type.title, roles.text, bold: true)
+  names = OvrOverlaykit::FluentIcons::ALL.keys.select(&.ends_with?("_regular")).map(&.rchop("_regular"))
+  columns = 10
+  cell = (WIDTH - parts.margin * 2) / columns
+  names.each_with_index do |name, index|
+    x = parts.margin + (index % columns) * cell
+    y = 80.0 + (index // columns) * 150.0
+    widgets.panel(canvas, x + 4.0, y, cell - 8.0, 138.0)
+    OvrOverlaykit::FluentIcons::ALL["#{name}_regular"].draw_centered(canvas, x + cell / 2, y + 34.0, 36.0, roles.text)
+    OvrOverlaykit::FluentIcons::ALL["#{name}_filled"].draw_centered(canvas, x + cell / 2, y + 84.0, 36.0, roles.accent)
+    label, size = OvrOverlaykit::Text.fit(canvas, name, type.small, cell - 16.0)
+    canvas.text(x + cell / 2, y + 120.0, label, size, roles.muted, align: OvrOverlaykit::Align::Center)
+  end
+  bottom = 80.0 + ((names.size - 1) // columns + 1) * 150.0 + 20.0
+  x = parts.margin + 8.0
+  [16.0, 24.0, 32.0, 48.0, 72.0, 96.0].each do |size|
+    OvrOverlaykit::FluentIcons::ALERT_FILLED.draw(canvas, x, bottom + 96.0 - size, size, roles.text)
+    x += size + 20.0
+  end
+  x += 20.0
+  {OvrOverlaykit::FluentIcons::CHEVRON_LEFT_FILLED, OvrOverlaykit::FluentIcons::CHEVRON_RIGHT_FILLED,
+   OvrOverlaykit::FluentIcons::SUBTRACT_FILLED, OvrOverlaykit::FluentIcons::ADD_FILLED}.each do |icon|
+    widgets.arrow(canvas, x, bottom + 48.0, 56.0, 46.0, "")
+    icon.draw_centered(canvas, x + 28.0, bottom + 71.0, 24.0, roles.accent)
+    x += 68.0
+  end
+  abort "icons.png を書けなかった" unless canvas.write_png(File.join(output, "icons.png"))
 end
 
 # タブのアイコンの枠。印は、見本として丸を 1 つ描く。

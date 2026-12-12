@@ -209,6 +209,45 @@ require "../spec_helper"
       gdiplus_pixel(pixels, size, size // 2, size // 2).should eq({0x1f_u8, 0x23_u8, 0x2b_u8, 0xff_u8})
     end
 
+    it "輪郭の中を塗り、向きが逆の図形を重ねたところは穴にする" do
+      canvas = OvrOverlaykit::GdiplusCanvas.create(64, 32).not_nil!
+      canvas.clear(OvrOverlaykit::Color.hex(0x112233))
+      # 外の四角は時計回り、中の四角は反時計回りである。位置を (8, 4) ずらし、2 倍にして描く。
+      path = OvrOverlaykit::Outline.parse("M0 0H12V12H0ZM4 4V8H8V4Z")
+      canvas.fill_outline(path, OvrOverlaykit::Color.hex(0xaabbcc), 8.0, 4.0, 2.0)
+
+      pixels = canvas.rgba
+      gdiplus_pixel(pixels, 64, 12, 8).should eq({0xaa_u8, 0xbb_u8, 0xcc_u8, 0xff_u8})
+      gdiplus_pixel(pixels, 64, 20, 16).should eq({0x11_u8, 0x22_u8, 0x33_u8, 0xff_u8})
+      gdiplus_pixel(pixels, 64, 30, 26).should eq({0xaa_u8, 0xbb_u8, 0xcc_u8, 0xff_u8})
+      gdiplus_pixel(pixels, 64, 6, 8).should eq({0x11_u8, 0x22_u8, 0x33_u8, 0xff_u8})
+      gdiplus_pixel(pixels, 64, 34, 8).should eq({0x11_u8, 0x22_u8, 0x33_u8, 0xff_u8})
+    end
+
+    it "同じ向きの図形を重ねたところは、穴にしない" do
+      canvas = OvrOverlaykit::GdiplusCanvas.create(64, 32).not_nil!
+      canvas.clear(OvrOverlaykit::Color.hex(0x112233))
+      path = OvrOverlaykit::Outline.parse("M0 0H12V12H0ZM4 4H8V8H4Z")
+      canvas.fill_outline(path, OvrOverlaykit::Color.hex(0xaabbcc), 8.0, 4.0, 2.0)
+
+      gdiplus_pixel(canvas.rgba, 64, 20, 16).should eq({0xaa_u8, 0xbb_u8, 0xcc_u8, 0xff_u8})
+    end
+
+    it "曲線の輪郭を塗る" do
+      canvas = OvrOverlaykit::GdiplusCanvas.create(64, 64).not_nil!
+      canvas.clear(OvrOverlaykit::Color.hex(0x112233))
+      # 半径 20 の円。中心は塗られ、角は塗られない。
+      path = OvrOverlaykit::Outline.parse("M12 32A20 20 0 1 1 52 32A20 20 0 1 1 12 32Z")
+      canvas.fill_outline(path, OvrOverlaykit::Color.hex(0xaabbcc))
+
+      pixels = canvas.rgba
+      gdiplus_pixel(pixels, 64, 32, 32).should eq({0xaa_u8, 0xbb_u8, 0xcc_u8, 0xff_u8})
+      gdiplus_pixel(pixels, 64, 32, 14).should eq({0xaa_u8, 0xbb_u8, 0xcc_u8, 0xff_u8})
+      gdiplus_pixel(pixels, 64, 45, 45).should eq({0xaa_u8, 0xbb_u8, 0xcc_u8, 0xff_u8})
+      gdiplus_pixel(pixels, 64, 14, 14).should eq({0x11_u8, 0x22_u8, 0x33_u8, 0xff_u8})
+      gdiplus_pixel(pixels, 64, 50, 50).should eq({0x11_u8, 0x22_u8, 0x33_u8, 0xff_u8})
+    end
+
     it "描いた画面を PNG へ書き出す" do
       canvas = OvrOverlaykit::GdiplusCanvas.create(256, 128).not_nil!
       canvas.clear(OvrOverlaykit::Theme.default.roles.background)
