@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/limit7412/ovr_overlaykit_cr/master/site/assets/logo.svg" alt="ovr_overlaykit_cr logo" width="96" height="96">
+
 # ovr_overlaykit_cr
 
 [日本語](README.md) ・ [Website](https://limit7412.github.io/ovr_overlaykit_cr/en/)

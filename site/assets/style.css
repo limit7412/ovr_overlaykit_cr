@@ -61,6 +61,9 @@ a:focus-visible,
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
   color: var(--text);
   font-weight: 700;
   text-decoration: none;
@@ -86,6 +89,11 @@ a:focus-visible,
 
 .hero {
   padding-block: 4.5rem 3rem;
+}
+
+.hero .logo {
+  display: block;
+  margin-bottom: 1.25rem;
 }
 
 .hero h1 {
