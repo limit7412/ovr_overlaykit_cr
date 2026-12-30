@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="ovr_overlaykit_cr">
+  <!-- 重なった 2 枚の画面と、部品のスイッチ。地の余白と丸み、線の太さは IconFrame、色は既定のテーマと揃える。 -->
+  <rect x="15.36" y="15.36" width="225.28" height="225.28" rx="51.2" fill="#1f232b"/>
+  <path d="M100 74a14 14 0 0 1 14-14h76a14 14 0 0 1 14 14v58a14 14 0 0 1-14 14" fill="none" stroke="#5aa9ff" stroke-width="20.48" stroke-linecap="round"/>
+  <rect x="48" y="98" width="118" height="98" rx="20" fill="#5aa9ff"/>
+  <rect x="70" y="126" width="74" height="42" rx="21" fill="#1f232b"/>
+  <circle cx="123" cy="147" r="12" fill="#5aa9ff"/>
+</svg>
